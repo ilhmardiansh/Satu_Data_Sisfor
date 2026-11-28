@@ -2,529 +2,799 @@
 
 @section('title', 'Satu Data Sistem Informasi UNUSA')
 
+@push('styles')
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Jost:wght@200..500&display=swap">
+@endpush
+
 @section('content')
-<main x-data="dosenModalData()">
-    <!-- Hero Section (SKPL p. 13 & DPPL p. 48) -->
-    <section class="relative isolate bg-[#182654]">
-        <div class="relative overflow-hidden">
-            <img
-                src="{{ asset('images/kampus-unusa.jpg') }}"
-                alt="Gedung kampus Universitas Nahdlatul Ulama Surabaya"
-                width="1600"
-                height="900"
-                fetchpriority="high"
-                class="absolute inset-0 h-full w-full object-cover"
-            />
-            <div class="absolute inset-0 bg-gradient-to-r from-[#182654]/95 via-[#182654]/88 to-[#1E3575]/75"></div>
+@php
+    $kurikulumList = $kurikulum->map(fn ($c) => [
+        'id' => $c->id,
+        'tahun' => $c->tahun,
+        'semester' => $c->semester,
+        'kode' => $c->kode,
+        'nama' => $c->nama,
+        'sks' => $c->sks,
+        'pilihan' => $c->pilihan,
+    ])->values()->all();
+    $years = $kurikulum->pluck('tahun')->unique()->sortDesc()->values()->all();
+    $activeYear = $years[0] ?? (int) date('Y');
 
-            <div data-scene="network"
-                 aria-hidden="true"
-                 class="pointer-events-none absolute inset-y-2 right-0 hidden w-[50%] opacity-80 md:block"
-                 style="mask-image: radial-gradient(closest-side, #000 58%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 98%);"></div>
+    $dosenList = $dosen->map(fn ($d) => [
+        'nama' => $d->nama,
+        'nidn' => $d->nidn,
+        'jabatan' => $d->jabatan,
+        'pendidikan' => $d->pendidikan,
+        'bidang' => $d->bidang,
+        'foto' => $d->foto,
+        'email' => $d->email,
+        'mataKuliah' => $d->mata_kuliah,
+        'profil' => $d->profil,
+        'initials' => $d->initials(),
+    ])->values()->all();
 
-            <div class="relative z-10 mx-auto max-w-[1200px] px-4 pt-12 pb-20 text-white sm:px-8 sm:pt-16 sm:pb-24">
-                <p class="flex items-center gap-2.5 text-xs font-bold tracking-wider text-[#74D4FF] uppercase motion-safe:animate-fade-up">
-                    <span class="h-px w-6 bg-[#74D4FF]" aria-hidden="true"></span>
-                    {{ $t('Portal Data Terintegrasi Kampus', 'Campus Integrated Data Portal') }}
-                </p>
+    $berdiriYear = is_numeric($profil?->berdiri) ? (int) $profil->berdiri : 2016;
+    $currentYear = (int) date('Y');
+    $totalSksAll = (int) $kurikulum->where('tahun', $activeYear)->sum('sks');
 
-                <h1 class="mt-4 max-w-3xl text-[clamp(2rem,4.3vw,3.35rem)] leading-[1.12] font-extrabold tracking-tight motion-safe:animate-fade-up">
-                    {{ $t('Satu portal untuk semua', 'One portal for all') }}
-                    <span class="text-[#74D4FF]">{{ $t('data Sistem Informasi UNUSA', 'UNUSA Information Systems data') }}</span>
-                </h1>
+    $classifyDomain = static function (string $code): string {
+        if (str_starts_with($code, 'KT-AKD') || str_starts_with($code, 'KT-MHS')) {
+            return 'pendidikan';
+        }
+        if (str_starts_with($code, 'KT-TRD')) {
+            return 'tridharma';
+        }
+        return 'tatakelola';
+    };
 
-                <p class="mt-5 max-w-2xl text-base leading-relaxed text-white/90 sm:text-[18px] motion-safe:animate-fade-up motion-safe:[animation-delay:100ms]">
-                    {{ $t(
-                        'Statistik dan data terintegrasi yang dikelola secara sistematis, akurat, dan berkelanjutan oleh Program Studi Sistem Informasi UNUSA.',
-                        'Integrated statistics and data managed systematically, accurately, and sustainably by the Information Systems Study Program at UNUSA.'
-                    ) }}
-                </p>
+    $domainCounts = [
+        'all' => $categories->count(),
+        'pendidikan' => 0,
+        'tridharma' => 0,
+        'tatakelola' => 0,
+    ];
+    foreach ($categories as $catItem) {
+        $dom = $classifyDomain((string) $catItem->code);
+        $domainCounts[$dom]++;
+    }
 
-                <div class="mt-7 flex flex-wrap items-center gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:160ms]">
-                    <a href="{{ route('dashboard') }}" class="sd-btn-hero min-h-[46px] gap-2 px-5 py-2.5 text-[15px]">
-                        <i data-lucide="layout-grid" class="h-4 w-4" aria-hidden="true"></i>
-                        {{ $t('Jelajahi Dashboard', 'Explore Dashboard') }}
-                    </a>
-                    <a href="{{ route('dataset') }}" class="sd-glass-hero min-h-[46px] px-5 py-2.5 text-[15px]">
-                        {{ $t('Lihat Kategori', 'View Categories') }}
-                    </a>
+    $domainTabs = [
+        'all' => $t('Semua Bidang Data', 'All Data Domains'),
+        'pendidikan' => $t('Akademik & Kemahasiswaan', 'Academic & Student Affairs'),
+        'tridharma' => $t('Penelitian & Pengabdian', 'Research & Outreach'),
+        'tatakelola' => $t('SDM, Mutu & Tata Kelola', 'HR, Quality & Governance'),
+    ];
+@endphp
+
+<main class="sd-alto"
+      data-beranda-alto
+      x-data="berandaPageData(@js($kurikulumList), {{ $activeYear }}, @js($dosenList), {{ $prestasi->count() }})">
+
+    <div class="sd-alto-page">
+        <!-- ================================================================
+             BAND 1: HERO — Architectural UNUSA Campus Spotlight
+             ================================================================ -->
+        <section class="ac-hero" aria-label="Satu Data Sistem Informasi UNUSA">
+            <div class="ac-hero-stage">
+                <img src="{{ asset('images/kampus-unusa.jpg') }}"
+                     alt="Gedung kampus Universitas Nahdlatul Ulama Surabaya"
+                     width="1600"
+                     height="900"
+                     fetchpriority="high"
+                     class="ac-hero-photo" />
+                <div class="ac-hero-shade" aria-hidden="true"></div>
+
+                <div class="ac-hero-layout">
+                    <h1 class="ac-hero-title">
+                        <span class="ac-line">SATU DATA</span>
+                        <span class="ac-line">SISTEM INFORMASI</span>
+                        <span class="ac-hero-subtitle">
+                            {{ $t('Portal Data Terintegrasi · Universitas Nahdlatul Ulama Surabaya', 'Integrated Data Portal · Universitas Nahdlatul Ulama Surabaya') }}
+                        </span>
+                    </h1>
+
+                    <div class="ac-field-cap">
+                        <p class="ac-eyebrow text-[#B8C7D9]">
+                            UNUSA · Surabaya · {{ $heroStats['datasets'] }} Dataset · {{ $heroStats['categories'] }} {{ $t('Kategori', 'Categories') }}
+                        </p>
+                        <p class="ac-field-desc">
+                            {{ $t(
+                                'Statistik, katalog dataset resmi, arsip berkala, dan analitik tridharma yang dikelola secara sistematis, tervalidasi, dan berkelanjutan.',
+                                'Official statistics, curated datasets, periodic archives, and tridharma analytics managed systematically and sustainably.'
+                            ) }}
+                        </p>
+                        <div class="ac-hero-actions">
+                            <a href="{{ route('dashboard') }}" class="ac-btn-editorial">
+                                <span>{{ $t('Jelajahi Dashboard', 'Explore Dashboard') }}</span>
+                                <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                            </a>
+                            <a href="{{ route('dataset') }}" class="ac-btn-outline-light">
+                                <span>{{ $t('Katalog Dataset', 'Dataset Catalog') }}</span>
+                            </a>
+                            <a href="{{ route('pengisian-data') }}" class="ac-btn-outline-light">
+                                <span>{{ $t('Pengisian Data', 'Data Submission') }}</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Ringkasan angka langsung dari basis data, terbuka tanpa kotak bertumpuk -->
-                <div class="mt-10 flex flex-wrap items-end justify-between gap-6">
-                    <dl class="flex flex-wrap items-center gap-x-8 gap-y-4 sm:gap-x-10">
-                        <div>
-                            <dt class="text-xs font-medium text-white/75">Dataset</dt>
-                            <dd class="mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums text-white">{{ $heroStats['datasets'] }}</dd>
+                <!-- Right Vertical Timeline HUD -->
+                <div class="ac-hud" aria-hidden="true">
+                    <div class="ac-hud-scale">
+                        <span>{{ $berdiriYear }}</span>
+                        <div class="ac-hud-rail">
+                            <i class="ac-hud-progress"></i>
+                            <i class="ac-hud-mark"></i>
                         </div>
-                        <div class="hidden h-9 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                        <div>
-                            <dt class="text-xs font-medium text-white/75">Dashboard</dt>
-                            <dd class="mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums text-white">{{ $heroStats['dashboards'] }}</dd>
-                        </div>
-                        <div class="hidden h-9 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                        <div>
-                            <dt class="text-xs font-medium text-white/75">{{ $t('Kategori Data', 'Data Categories') }}</dt>
-                            <dd class="mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums text-white">{{ $heroStats['categories'] }}</dd>
-                        </div>
-                    </dl>
-
-                    <button type="button"
-                            data-motion-toggle
-                            onclick="toggleSceneMotion(this)"
-                            aria-pressed="false"
-                            class="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/20 md:inline-flex">
-                        <i data-lucide="pause-circle" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                        <span data-motion-label>{{ $t('Jeda latar 3D', 'Pause 3D backdrop') }}</span>
-                    </button>
+                        <span>{{ $currentYear }}</span>
+                    </div>
+                    <div class="ac-hud-read">
+                        <b><span data-hud-year data-start-year="{{ $berdiriYear }}" data-end-year="{{ $currentYear }}">{{ $berdiriYear }}</span></b>
+                        <small>Sistem Informasi</small>
+                        <small>{{ $heroStats['datasets'] + $heroStats['archives'] }} Sumber Data</small>
+                    </div>
                 </div>
+
+                <div class="ac-grain" aria-hidden="true"></div>
             </div>
-        </div>
+        </section>
 
-        <!-- Bilah pencarian cepat SKPL (p. 13) -->
-        <div class="relative z-20 mx-auto max-w-[1200px] px-4 sm:px-8">
-            <form action="{{ route('dataset') }}"
-                  method="GET"
-                  class="-mt-8 translate-y-4 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-xl shadow-slate-900/10 md:grid-cols-[1fr_200px_170px_auto]">
-                <label for="heroSearchQ" class="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 focus-within:bg-[#F6F9FC]">
-                    <i data-lucide="search" class="h-4 w-4 shrink-0 text-[#62748E]" aria-hidden="true"></i>
-                    <span class="sr-only">{{ $t('Cari dashboard atau dataset', 'Search dashboards or datasets') }}</span>
-                    <input
-                        id="heroSearchQ"
-                        type="text"
-                        name="q"
-                        placeholder="{{ $t('Cari dashboard atau dataset...', 'Search dashboards or datasets...') }}"
-                        class="w-full bg-transparent text-sm text-ink outline-none placeholder:text-[#62748E]"
-                    />
-                </label>
+        <!-- ================================================================
+             BAND 2: PROFIL PROGRAM STUDI (#profil-prodi)
+             ================================================================ -->
+        <section id="profil-prodi" class="ac-crop scroll-mt-16">
+            <div class="ac-crop-stage">
+                <span class="ac-disc" aria-hidden="true"></span>
+                <h2 class="ac-crop-title">
+                    <span class="ac-line">SISTEM</span>
+                    <span class="ac-line">INFORMASI</span>
+                </h2>
+            </div>
 
-                <label for="heroSearchCat" class="flex min-h-[44px] items-center border-t border-slate-100 px-2 md:border-t-0 md:border-l md:border-slate-200/80">
-                    <span class="sr-only">{{ $t('Pilih kategori', 'Choose category') }}</span>
-                    <select id="heroSearchCat" name="kategori" class="w-full bg-transparent px-2 py-2 text-sm font-medium text-[#45556C] outline-none">
-                        <option value="all">{{ $t('Semua kategori', 'All categories') }}</option>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat->code }}">{{ $cat->name }}</option>
+            <p class="ac-crop-body" data-rise>
+                {{ $profil?->deskripsi ?: $t('Program Studi Sistem Informasi Universitas Nahdlatul Ulama Surabaya mengelola data akademik, kemahasiswaan, penelitian, dan tata kelola mutu secara terpadu.', 'Information Systems Study Program at UNUSA manages academic, student, research, and quality governance data in an integrated portal.') }}
+            </p>
+
+            @if($profil?->visi)
+                <p class="ac-crop-visi" data-rise>
+                    <strong class="block text-[11px] font-bold tracking-[0.2em] text-[#0069A8] uppercase">Visi</strong>
+                    <span class="mt-1.5 block">{{ $profil->visi }}</span>
+                </p>
+            @endif
+
+            <dl class="ac-crop-stats" data-rise>
+                <div>
+                    <dt>{{ $t('Akreditasi', 'Accreditation') }}</dt>
+                    <dd>{{ $profil?->akreditasi ?: '-' }}</dd>
+                </div>
+                <div>
+                    <dt>{{ $t('Dataset Terbit', 'Published Datasets') }}</dt>
+                    <dd>{{ $heroStats['datasets'] }}</dd>
+                </div>
+                <div>
+                    <dt>{{ $t('Dosen Tetap', 'Lecturers') }}</dt>
+                    <dd>{{ $dosen->count() }}</dd>
+                </div>
+                <div>
+                    <dt>{{ $t('Prestasi Mahasiswa', 'Achievements') }}</dt>
+                    <dd>{{ $prestasi->count() }}</dd>
+                </div>
+            </dl>
+
+            @if(! empty($profil?->misi))
+                <div class="ac-misi-wrap" data-rise>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="ac-eyebrow text-[#0F2747]">{{ $t('Misi Program Studi', 'Program Mission') }}</p>
+                        <a href="{{ route('tentang-kami') }}" class="text-xs font-bold tracking-wider text-[#0069A8] uppercase hover:underline">
+                            {{ $t('Selengkapnya di Tentang kami', 'More in About us') }} →
+                        </a>
+                    </div>
+                    <ol class="ac-misi-grid">
+                        @foreach($profil->misi as $mIdx => $misiItem)
+                            <li class="ac-misi-item">
+                                <span class="ac-misi-num">{{ $mIdx + 1 }}</span>
+                                <span>{{ $misiItem }}</span>
+                            </li>
                         @endforeach
-                    </select>
-                </label>
-
-                <label for="heroSearchAccess" class="flex min-h-[44px] items-center border-t border-slate-100 px-2 md:border-t-0 md:border-l md:border-slate-200/80">
-                    <span class="sr-only">{{ $t('Pilih akses', 'Choose access') }}</span>
-                    <select id="heroSearchAccess" name="access" class="w-full bg-transparent px-2 py-2 text-sm font-medium text-[#45556C] outline-none">
-                        <option value="all">{{ $t('Semua akses', 'All access') }}</option>
-                        <option value="public">{{ $t('Publik', 'Public') }}</option>
-                        <option value="private">Private</option>
-                    </select>
-                </label>
-
-                <button type="submit" class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#155DFC] px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#1d4ed8]">
-                    {{ $t('Cari', 'Search') }}
-                </button>
-            </form>
-        </div>
-    </section>
-
-    <!-- Profil Program Studi (DPPL p. 49 - susunan editorial asimetris terbuka) -->
-    <section id="profil-prodi" class="scroll-mt-20 pt-16 pb-14 sm:pt-20 sm:pb-16">
-        <div class="mx-auto max-w-[1200px] px-4 sm:px-8">
-            <div class="reveal flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-6">
-                <div class="max-w-3xl">
-                    <h2 class="text-[24px] font-extrabold tracking-tight text-ink sm:text-[28px]">
-                        {{ $t('Profil Program Studi', 'Study Program Profile') }}
-                    </h2>
-                    <p class="mt-2 text-[15px] leading-relaxed text-[#45556C]">
-                        {{ $profil?->deskripsi ?: $t('Program Studi Sistem Informasi Universitas Nahdlatul Ulama Surabaya.', 'Information Systems Study Program at Universitas Nahdlatul Ulama Surabaya.') }}
-                    </p>
+                    </ol>
                 </div>
-                <a href="{{ route('tentang-kami') }}" class="inline-flex min-h-[40px] shrink-0 items-center text-sm font-bold text-[#0069A8] transition-colors hover:text-[#005187]">
-                    {{ $t('Selengkapnya di Tentang Kami', 'More in About Us') }}
-                </a>
-            </div>
+            @endif
+        </section>
 
-            <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-                <div class="space-y-6 lg:col-span-8">
-                    @if($profil?->visi)
-                        <div class="rounded-2xl bg-[#F6F9FC] p-6 sm:p-7">
-                            <p class="flex items-center gap-2 text-xs font-bold tracking-wider text-[#0069A8] uppercase">
-                                <i data-lucide="compass" class="h-4 w-4" aria-hidden="true"></i>
-                                Visi
-                            </p>
-                            <p class="mt-2.5 text-base leading-relaxed font-medium text-ink">
-                                {{ $profil->visi }}
-                            </p>
+        <!-- ================================================================
+             BAND 3: CAKUPAN BIDANG & DIREKTORI KATEGORI DATA RESMI
+             ================================================================ -->
+        <section class="ac-domains" aria-label="Cakupan Bidang Data Program Studi">
+            <div class="ac-domains-grid">
+                <div class="ac-domains-side">
+                    <p class="ac-eyebrow text-[#0069A8]">
+                        {{ $t('Klasifikasi & Taksonomi Data', 'Data Classification & Taxonomy') }}
+                    </p>
+                    <h2 class="ac-domains-title">
+                        {{ $t('Cakupan Bidang Data Program Studi', 'Study Program Data Domains') }}
+                    </h2>
+                    <p class="ac-domains-desc">
+                        {{ $t(
+                            'Seluruh instrumen, dataset tervalidasi, dan arsip berkala dikelompokkan ke dalam kategori data resmi Program Studi Sistem Informasi UNUSA. Pilih kategori untuk menelusuri katalog.',
+                            'All instruments, validated datasets, and periodic archives are organized into official UNUSA Information Systems data categories. Select any category to explore the catalog.'
+                        ) }}
+                    </p>
+
+                    <div class="ac-domain-tabs" role="tablist" aria-label="{{ $t('Filter bidang data', 'Filter data domains') }}">
+                        @foreach($domainTabs as $dKey => $dLabel)
+                            <button type="button"
+                                    role="tab"
+                                    :aria-selected="activeDomain === @js($dKey) ? 'true' : 'false'"
+                                    :class="activeDomain === @js($dKey) ? 'is-on' : ''"
+                                    @click="activeDomain = @js($dKey)">
+                                <span>{{ $dLabel }}</span>
+                                <span class="font-mono text-xs tabular-nums opacity-75">{{ $domainCounts[$dKey] ?? 0 }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-6">
+                        <a href="{{ route('dataset') }}" class="ac-btn-outline-light">
+                            <span>{{ $t('Buka Katalog Dataset', 'Open Dataset Catalog') }}</span>
+                            <i data-lucide="arrow-right" class="h-4 w-4 text-current" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="ac-domain-list">
+                    @foreach($categories as $cat)
+                        @php
+                            $catDomain = $classifyDomain((string) $cat->code);
+                            $catCount = (int) ($categoryDataCounts[$cat->id] ?? 0);
+                        @endphp
+                        <a href="{{ route('dataset', ['kategori' => $cat->code]) }}"
+                           x-show="activeDomain === 'all' || activeDomain === @js($catDomain)"
+                           class="ac-domain-card group">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="ac-domain-code">{{ $cat->code }}</span>
+                                    <span class="ac-domain-count">{{ $catCount }} {{ $t('data', 'items') }}</span>
+                                </div>
+                                <h3 class="ac-domain-name transition-colors">{{ $cat->nama_kategori }}</h3>
+                                @if($cat->deskripsi)
+                                    <p class="ac-domain-copy line-clamp-2">{{ $cat->deskripsi }}</p>
+                                @endif
+                            </div>
+
+                            <span class="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#0069A8] uppercase transition group-hover:text-[#0F2747]">
+                                <span>{{ $t('Lihat di katalog', 'View in catalog') }}</span>
+                                <i data-lucide="arrow-up-right" class="h-3.5 w-3.5 text-[#0069A8]" aria-hidden="true"></i>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             BAND 4: KABAR PRODI (#berita)
+             ================================================================ -->
+        <section id="berita" class="ac-bean scroll-mt-16">
+            @php
+                $newsCategories = $berita->pluck('badge')->filter()->unique()->values();
+                $leadNews = $berita->first();
+                $sideNewsList = $berita->slice(1, 2);
+                $gridNewsList = $berita->slice(3);
+            @endphp
+
+            <div class="ac-newsroom">
+                <div class="ac-news-head">
+                    <div>
+                        <p class="ac-eyebrow text-[#0069A8]">{{ $t('Publikasi Program Studi', 'Study Program Publications') }}</p>
+                        <h2 class="ac-news-title" aria-label="Kabar Prodi">KABAR PRODI</h2>
+                        <p class="ac-news-sub">
+                            {{ $t(
+                                'Sorotan berita terkini, capaian riset dosen, pengabdian masyarakat, dan aktivitas akademik Sistem Informasi UNUSA.',
+                                'Latest news highlights, lecturer research achievements, community service, and academic activities at UNUSA Information Systems.'
+                            ) }}
+                        </p>
+                    </div>
+
+                    <div class="ac-news-head-actions">
+                        <span class="ac-news-count-pill">
+                            <span class="h-2 w-2 rounded-full bg-[#0069A8]" aria-hidden="true"></span>
+                            {{ ($totalBerita ?? $berita->count()) }} {{ $t('Publikasi Aktif', 'Published Articles') }}
+                        </span>
+                        <a href="{{ route('berita') }}" class="ac-btn-outline-light">
+                            <span>{{ $t('Semua Berita', 'All News') }}</span>
+                            <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                @if($berita->isNotEmpty())
+                    @if($newsCategories->count() > 1)
+                        <div class="ac-news-filters" role="tablist" aria-label="{{ $t('Filter topik berita', 'Filter news topics') }}">
+                            <button type="button"
+                                    role="tab"
+                                    class="ac-news-filter"
+                                    :class="activeNewsCat === 'all' ? 'is-on' : ''"
+                                    :aria-selected="activeNewsCat === 'all' ? 'true' : 'false'"
+                                    @click="activeNewsCat = 'all'">
+                                <span>{{ $t('Semua Topik', 'All Topics') }}</span>
+                                <span class="ac-news-filter-n">{{ $berita->count() }}</span>
+                            </button>
+                            @foreach($newsCategories as $newsCat)
+                                <button type="button"
+                                        role="tab"
+                                        class="ac-news-filter"
+                                        :class="activeNewsCat === @js($newsCat) ? 'is-on' : ''"
+                                        :aria-selected="activeNewsCat === @js($newsCat) ? 'true' : 'false'"
+                                        @click="activeNewsCat = @js($newsCat)">
+                                    <span>{{ $newsCat }}</span>
+                                    <span class="ac-news-filter-n">{{ $berita->where('badge', $newsCat)->count() }}</span>
+                                </button>
+                            @endforeach
                         </div>
                     @endif
 
-                    @if(! empty($profil?->misi))
-                        <div>
-                            <h3 class="text-sm font-bold tracking-wide text-ink uppercase">Misi</h3>
-                            <ol class="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-                                @foreach($profil->misi as $mIdx => $misiItem)
-                                    <li class="flex items-start gap-3">
-                                        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#F0F9FF] text-xs font-bold text-[#0069A8]">
-                                            {{ $mIdx + 1 }}
-                                        </span>
-                                        <span class="text-sm leading-relaxed text-[#45556C]">{{ $misiItem }}</span>
+                    <!-- Default Editorial Bento View -->
+                    <div x-show="activeNewsCat === 'all'">
+                        <div class="ac-news-bento {{ $sideNewsList->isEmpty() ? 'is-single' : '' }}">
+                            @if($leadNews)
+                                <a href="{{ route('berita.show', $leadNews->code) }}"
+                                   class="ac-news-lead"
+                                   x-data="{ imgFailed: false }">
+                                    @if($leadNews->image_url)
+                                        <img x-show="!imgFailed"
+                                             x-on:error="imgFailed = true"
+                                             src="{{ $leadNews->image_url }}"
+                                             alt="{{ $leadNews->title }}"
+                                             loading="lazy"
+                                             class="ac-news-lead-photo" />
+                                    @endif
+                                    <div class="ac-news-lead-scrim" aria-hidden="true"></div>
+
+                                    <div class="ac-news-lead-top">
+                                        <span class="ac-news-pill-accent">{{ $leadNews->badge }}</span>
+                                        @if($leadNews->corner)
+                                            <span class="ac-news-pill-glass">{{ $leadNews->corner }}</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="ac-news-lead-body">
+                                        <h3>{{ $leadNews->title }}</h3>
+                                        @if($leadNews->excerpt)
+                                            <p>{{ $leadNews->excerpt }}</p>
+                                        @endif
+                                        <div class="ac-news-lead-meta">
+                                            <div class="ac-news-author">
+                                                <span class="ac-news-avatar">{{ $leadNews->author_initials ?: 'SI' }}</span>
+                                                <span>{{ $leadNews->author }} · {{ $leadNews->date_label }} · {{ $leadNews->read_minutes }} {{ $t('menit baca', 'min read') }}</span>
+                                            </div>
+                                            <span class="ac-news-cta">
+                                                {{ $t('Baca berita', 'Read article') }}
+                                                <i data-lucide="arrow-up-right" class="h-4 w-4" aria-hidden="true"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
+                            @endif
+
+                            @if($sideNewsList->isNotEmpty())
+                                <div class="ac-news-stack">
+                                    @foreach($sideNewsList as $sideNews)
+                                        <a href="{{ route('berita.show', $sideNews->code) }}"
+                                           class="ac-news-side"
+                                           x-data="{ imgFailed: false }">
+                                            <div class="ac-news-side-thumb">
+                                                @if($sideNews->image_url)
+                                                    <img x-show="!imgFailed"
+                                                         x-on:error="imgFailed = true"
+                                                         src="{{ $sideNews->image_url }}"
+                                                         alt="{{ $sideNews->title }}"
+                                                         loading="lazy" />
+                                                @endif
+                                                <i data-lucide="newspaper"
+                                                   class="h-8 w-8 text-[#6FB6E3]/60"
+                                                   aria-hidden="true"
+                                                   x-show="{{ $sideNews->image_url ? 'imgFailed' : 'true' }}"></i>
+                                            </div>
+                                            <div class="ac-news-side-body">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="ac-news-tag">{{ $sideNews->badge }}</span>
+                                                    @if($sideNews->corner)
+                                                        <span class="text-[11px] font-medium text-[#64748B]">{{ $sideNews->corner }}</span>
+                                                    @endif
+                                                </div>
+                                                <h4>{{ $sideNews->title }}</h4>
+                                                @if($sideNews->excerpt)
+                                                    <p>{{ $sideNews->excerpt }}</p>
+                                                @endif
+                                                <div class="ac-news-side-foot">
+                                                    <span>{{ $sideNews->date_label }} · {{ $sideNews->read_minutes }} {{ $t('mnt', 'min') }}</span>
+                                                    <span class="ac-news-inline-arrow">
+                                                        {{ $t('Selengkapnya', 'Read') }}
+                                                        <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        @if($gridNewsList->isNotEmpty())
+                            <div class="ac-news-grid">
+                                @foreach($gridNewsList as $gridNews)
+                                    <a href="{{ route('berita.show', $gridNews->code) }}"
+                                       class="ac-news-card"
+                                       x-data="{ imgFailed: false }">
+                                        <div class="ac-news-card-media">
+                                            @if($gridNews->image_url)
+                                                <img x-show="!imgFailed"
+                                                     x-on:error="imgFailed = true"
+                                                     src="{{ $gridNews->image_url }}"
+                                                     alt="{{ $gridNews->title }}"
+                                                     loading="lazy" />
+                                            @endif
+                                            <div class="ac-news-card-scrim" aria-hidden="true"></div>
+                                            <span class="ac-news-card-badge">{{ $gridNews->badge }}</span>
+                                            @if($gridNews->corner)
+                                                <span class="ac-news-card-corner">{{ $gridNews->corner }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="ac-news-card-body">
+                                            <h4>{{ $gridNews->title }}</h4>
+                                            @if($gridNews->excerpt)
+                                                <p>{{ $gridNews->excerpt }}</p>
+                                            @endif
+                                            <div class="ac-news-card-foot">
+                                                <div class="ac-news-author">
+                                                    <span class="ac-news-avatar is-sm">{{ $gridNews->author_initials ?: 'SI' }}</span>
+                                                    <span>{{ $gridNews->author }}</span>
+                                                </div>
+                                                <span>{{ $gridNews->date_label }} · {{ $gridNews->read_minutes }}m</span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Filtered Topic Grid -->
+                    <div x-show="activeNewsCat !== 'all'" x-cloak class="ac-news-grid">
+                        @foreach($berita as $fNews)
+                            <a href="{{ route('berita.show', $fNews->code) }}"
+                               x-show="activeNewsCat === @js($fNews->badge)"
+                               class="ac-news-card"
+                               x-data="{ imgFailed: false }">
+                                <div class="ac-news-card-media">
+                                    @if($fNews->image_url)
+                                        <img x-show="!imgFailed"
+                                             x-on:error="imgFailed = true"
+                                             src="{{ $fNews->image_url }}"
+                                             alt="{{ $fNews->title }}"
+                                             loading="lazy" />
+                                    @endif
+                                    <div class="ac-news-card-scrim" aria-hidden="true"></div>
+                                    <span class="ac-news-card-badge">{{ $fNews->badge }}</span>
+                                    @if($fNews->corner)
+                                        <span class="ac-news-card-corner">{{ $fNews->corner }}</span>
+                                    @endif
+                                </div>
+                                <div class="ac-news-card-body">
+                                    <h4>{{ $fNews->title }}</h4>
+                                    @if($fNews->excerpt)
+                                        <p>{{ $fNews->excerpt }}</p>
+                                    @endif
+                                    <div class="ac-news-card-foot">
+                                        <div class="ac-news-author">
+                                            <span class="ac-news-avatar is-sm">{{ $fNews->author_initials ?: 'SI' }}</span>
+                                            <span>{{ $fNews->author }}</span>
+                                        </div>
+                                        <span>{{ $fNews->date_label }} · {{ $fNews->read_minutes }}m</span>
+                                    </div>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="mx-auto mt-10 max-w-xl rounded-2xl border border-dashed border-slate-300 bg-white/80 p-8 text-center text-sm text-[#475569]">
+                        {{ $t('Belum ada berita prodi yang diterbitkan.', 'No program news published yet.') }}
+                    </div>
+                @endif
+            </div>
+        </section>
+
+        <!-- ================================================================
+             BAND 5: PRESTASI MAHASISWA (#prestasi) — Interactive Spotlight Carousel
+             ================================================================ -->
+        <section id="prestasi" class="ac-strip scroll-mt-16">
+            <div class="ac-strip-stage">
+                <div class="ac-strip-head">
+                    <div>
+                        <p class="ac-eyebrow text-[#6FB6E3] mb-2">{{ $t('Rekognisi & Kompetisi', 'Awards & Recognition') }}</p>
+                        <h2>{{ $t('Prestasi Mahasiswa', 'Student Achievements') }}</h2>
+                        <p class="mt-3">
+                            {{ $t(
+                                'Capaian lomba, inovasi teknologi, dan penghargaan akademik mahasiswa Program Studi Sistem Informasi UNUSA.',
+                                'Competition awards, tech innovations, and academic recognitions by UNUSA Information Systems students.'
+                            ) }}
+                        </p>
+                    </div>
+
+                    @if($prestasi->count() >= 2)
+                        <div class="ac-carousel-toolbar">
+                            <span class="ac-carousel-counter"
+                                  x-text="String(activePrestasiIdx + 1).padStart(2, '0') + ' / ' + String(prestasiCount).padStart(2, '0')">01 / {{ str_pad((string) $prestasi->count(), 2, '0', STR_PAD_LEFT) }}</span>
+
+                            <button type="button"
+                                    class="ac-carousel-btn"
+                                    @click="togglePrestasiAutoplay()"
+                                    :aria-pressed="prestasiPaused ? 'true' : 'false'"
+                                    :aria-label="prestasiPaused ? @js($t('Putar otomatis carousel', 'Resume carousel autoplay')) : @js($t('Jeda otomatis carousel', 'Pause carousel autoplay'))">
+                                <svg x-show="!prestasiPaused" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                                </svg>
+                                <svg x-show="prestasiPaused" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                                </svg>
+                            </button>
+
+                            <button type="button"
+                                    class="ac-carousel-btn"
+                                    @click="prevPrestasi()"
+                                    aria-label="{{ $t('Prestasi sebelumnya', 'Previous achievement') }}">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
+                                </svg>
+                            </button>
+
+                            <button type="button"
+                                    class="ac-carousel-btn"
+                                    @click="nextPrestasi()"
+                                    aria-label="{{ $t('Prestasi berikutnya', 'Next achievement') }}">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+                                </svg>
+                            </button>
+                        </div>
+                    @endif
+                </div>
+
+                @if($prestasi->isNotEmpty())
+                    <div class="ac-carousel-shell"
+                         role="region"
+                         aria-roledescription="carousel"
+                         aria-label="{{ $t('Carousel prestasi mahasiswa', 'Student achievements carousel') }}"
+                         tabindex="0"
+                         @mouseenter="prestasiHovered = true"
+                         @mouseleave="prestasiHovered = false"
+                         @keydown.arrow-left.prevent="prevPrestasi()"
+                         @keydown.arrow-right.prevent="nextPrestasi()"
+                         @touchstart.passive="onPrestasiTouchStart($event)"
+                         @touchend.passive="onPrestasiTouchEnd($event)">
+
+                        @if($prestasi->count() >= 2)
+                            <button type="button"
+                                    class="ac-carousel-arrow is-prev"
+                                    @click="prevPrestasi()"
+                                    aria-label="{{ $t('Geser ke prestasi sebelumnya', 'Slide to previous achievement') }}">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
+                                </svg>
+                            </button>
+
+                            <button type="button"
+                                    class="ac-carousel-arrow is-next"
+                                    @click="nextPrestasi()"
+                                    aria-label="{{ $t('Geser ke prestasi berikutnya', 'Slide to next achievement') }}">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+                                </svg>
+                            </button>
+                        @endif
+
+                        <div class="ac-carousel-viewport">
+                            <ol class="ac-carousel-track">
+                                @foreach($prestasi as $pIdx => $x)
+                                    <li class="ac-carousel-slide {{ $pIdx === 0 ? 'is-active' : '' }}"
+                                        :class="prestasiSlideClass({{ $pIdx }})"
+                                        @click="if (activePrestasiIdx !== {{ $pIdx }}) goPrestasi({{ $pIdx }})"
+                                        data-tone="{{ $pIdx % 4 }}">
+                                        <article class="ac-step-card">
+                                            <div class="ac-step-pic" x-data="{ imgFailed: false }">
+                                                @if($x->foto)
+                                                    <img x-show="!imgFailed"
+                                                         x-on:error="imgFailed = true"
+                                                         src="{{ $x->foto }}"
+                                                         alt="Dokumentasi {{ $x->judul }}"
+                                                         loading="lazy"
+                                                         class="ac-step-photo" />
+                                                    <div x-show="!imgFailed" class="absolute inset-0 bg-gradient-to-t from-[#0C0F14]/85 via-transparent to-black/25"></div>
+                                                @endif
+                                                <i data-lucide="award" class="h-14 w-14 opacity-70" aria-hidden="true" x-show="{{ $x->foto ? 'imgFailed' : 'true' }}"></i>
+                                                <span class="ac-step-n">{{ str_pad((string) ($pIdx + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                                <span class="ac-step-level">{{ $x->tingkat }}</span>
+                                            </div>
+                                            <div class="ac-step-content">
+                                                <b>{{ $x->peringkat }}</b>
+                                                <h3>{{ $x->judul }}</h3>
+                                                <p>{{ $x->nama }} · {{ $x->tahun }}</p>
+                                            </div>
+                                        </article>
                                     </li>
                                 @endforeach
                             </ol>
                         </div>
-                    @endif
-                </div>
 
-                <dl class="divide-y divide-slate-200/80 border-t border-slate-200/80 pt-2 lg:col-span-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-                    <div class="py-4 first:pt-0">
-                        <dt class="text-xs font-semibold text-[#62748E]">{{ $t('Akreditasi', 'Accreditation') }}</dt>
-                        <dd class="mt-1 text-2xl font-extrabold tracking-tight text-ink">
-                            {{ $profil?->akreditasi ?: '-' }}
-                        </dd>
-                    </div>
-                    <div class="py-4">
-                        <dt class="text-xs font-semibold text-[#62748E]">{{ $t('Dosen tetap', 'Permanent Lecturers') }}</dt>
-                        <dd class="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-ink">
-                            {{ $dosen->count() }}
-                        </dd>
-                    </div>
-                    <div class="py-4 last:pb-0">
-                        <dt class="text-xs font-semibold text-[#62748E]">{{ $t('Prestasi terbaru', 'Recent Achievements') }}</dt>
-                        <dd class="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-ink">
-                            {{ $prestasi->count() }}
-                        </dd>
-                    </div>
-                </dl>
-            </div>
-        </div>
-    </section>
-
-    <!-- Berita Prodi (Komposisi 1 utama + 2 pendukung, tidak seragam kotak) -->
-    <section id="berita" class="scroll-mt-16 border-t border-slate-200/70 bg-white">
-        <div class="mx-auto max-w-[1200px] px-4 py-14 sm:px-8 sm:py-16">
-            <div class="reveal mb-8 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h2 class="text-[24px] font-extrabold tracking-tight text-ink sm:text-[28px]">
-                        {{ $t('Kabar & Prestasi Terkini', 'Latest News & Achievements') }}
-                    </h2>
-                    <p class="mt-1.5 text-[15px] text-[#45556C]">
-                        {{ $t(
-                            'Sorotan capaian tridharma: prestasi mahasiswa, riset dosen, dan kegiatan pengabdian masyarakat.',
-                            'Highlights of academic achievements, lecturer research, and community outreach.'
-                        ) }}
-                    </p>
-                </div>
-                <a href="{{ route('berita') }}" class="inline-flex min-h-[40px] shrink-0 items-center text-sm font-bold text-[#0069A8] transition-colors hover:text-[#005187]">
-                    {{ $t('Arsip berita', 'News archive') }}
-                </a>
-            </div>
-
-            @if($berita->isNotEmpty())
-                @php
-                    $leadNews = $berita->first();
-                    $sideNews = $berita->slice(1);
-                @endphp
-                <div class="reveal space-y-8">
-                    <article class="group grid grid-cols-1 items-center gap-6 rounded-2xl bg-[#F6F9FC] p-4 sm:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
-                        <a href="{{ route('berita.show', $leadNews->code) }}" class="relative block aspect-[16/10] overflow-hidden rounded-xl bg-slate-200">
-                            <img
-                                src="{{ $leadNews->image_url }}"
-                                alt="{{ $leadNews->title }}"
-                                loading="lazy"
-                                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                            />
-                        </a>
-                        <div class="flex flex-col">
-                            <span class="w-fit rounded-lg bg-[#0069A8] px-2.5 py-1 text-xs font-bold text-white">
-                                {{ $leadNews->badge }}
-                            </span>
-                            <div class="mt-3 flex flex-wrap items-center gap-4 text-xs font-medium text-[#62748E]">
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                                    {{ $leadNews->date_label }}
-                                </span>
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="clock" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                                    {{ $leadNews->read_minutes }} {{ $t('menit baca', 'min read') }}
-                                </span>
+                        @if($prestasi->count() >= 2)
+                            <div class="ac-carousel-dots" role="tablist" aria-label="{{ $t('Pilih slide prestasi', 'Select achievement slide') }}">
+                                @foreach($prestasi as $pIdx => $x)
+                                    <button type="button"
+                                            role="tab"
+                                            class="ac-carousel-dot {{ $pIdx === 0 ? 'is-on' : '' }}"
+                                            :class="activePrestasiIdx === {{ $pIdx }} ? 'is-on' : ''"
+                                            :aria-selected="activePrestasiIdx === {{ $pIdx }} ? 'true' : 'false'"
+                                            @click="goPrestasi({{ $pIdx }})"
+                                            aria-label="Slide {{ $pIdx + 1 }}: {{ $x->judul }}"></button>
+                                @endforeach
                             </div>
-                            <h3 class="mt-3 text-xl leading-snug font-extrabold tracking-tight text-ink sm:text-2xl">
-                                <a href="{{ route('berita.show', $leadNews->code) }}" class="transition-colors hover:text-[#0069A8]">
-                                    {{ $leadNews->title }}
-                                </a>
-                            </h3>
-                            <p class="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#45556C]">
-                                {{ $leadNews->excerpt }}
-                            </p>
-                            <a href="{{ route('berita.show', $leadNews->code) }}" class="mt-5 inline-flex min-h-[40px] w-fit items-center text-sm font-bold text-[#0069A8] transition-colors hover:text-[#005187]">
-                                {{ $t('Baca selengkapnya', 'Read article') }}
-                            </a>
-                        </div>
-                    </article>
+                        @endif
+                    </div>
+                @else
+                    <div class="mx-4 rounded-2xl border border-dashed border-white/20 p-8 text-center text-sm text-[#B8C7D9] sm:mx-10">
+                        {{ $t('Belum ada catatan prestasi mahasiswa.', 'No student achievements recorded yet.') }}
+                    </div>
+                @endif
+            </div>
+        </section>
 
-                    @if($sideNews->isNotEmpty())
-                        <div class="grid grid-cols-1 gap-8 border-t border-slate-200/80 pt-8 md:grid-cols-2">
-                            @foreach($sideNews as $n)
-                                <article class="group flex flex-col gap-4 sm:flex-row sm:items-start">
-                                    <a href="{{ route('berita.show', $n->code) }}" class="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:w-44">
-                                        <img
-                                            src="{{ $n->image_url }}"
-                                            alt="{{ $n->title }}"
-                                            loading="lazy"
-                                            class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                                        />
-                                    </a>
-                                    <div class="flex min-w-0 flex-1 flex-col">
-                                        <span class="w-fit rounded-md bg-[#F0F9FF] px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">
-                                            {{ $n->badge }}
-                                        </span>
-                                        <h3 class="mt-2 line-clamp-2 text-base leading-snug font-bold tracking-tight text-ink">
-                                            <a href="{{ route('berita.show', $n->code) }}" class="transition-colors hover:text-[#0069A8]">
-                                                {{ $n->title }}
-                                            </a>
-                                        </h3>
-                                        <p class="mt-1.5 line-clamp-2 text-sm text-[#45556C]">{{ $n->excerpt }}</p>
-                                        <div class="mt-3 flex items-center justify-between text-xs text-[#62748E]">
-                                            <span>{{ $n->date_label }} · {{ $n->read_minutes }} {{ $t('menit baca', 'min read') }}</span>
-                                            <a href="{{ route('berita.show', $n->code) }}" class="font-bold text-[#0069A8] hover:text-[#005187]">
-                                                {{ $t('Baca', 'Read') }}
-                                            </a>
-                                        </div>
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            @else
-                <p class="rounded-2xl border border-dashed border-slate-300 bg-[#F6F9FC] p-6 text-sm text-[#45556C]">
-                    {{ $t('Belum ada berita prodi.', 'No program news yet.') }}
+        <!-- ================================================================
+             BAND 6: DATA DOSEN (#dosen) — Interactive Spotlight & Directory
+             ================================================================ -->
+        <section id="dosen" class="ac-stick scroll-mt-16">
+            <div class="ac-show">
+                <p class="ac-show-pill">{{ $t('Tim Pengajar & Peneliti', 'Faculty & Researchers') }}</p>
+                <h2 class="ac-display ac-display-red" aria-label="Data Dosen">
+                    <span class="ac-line">DATA DOSEN</span>
+                </h2>
+                <p class="ac-show-sub" data-rise>
+                    {{ $t(
+                        'Pilih dosen tetap Program Studi Sistem Informasi UNUSA untuk meninjau bidang keahlian, mata kuliah, dan profil akademiknya.',
+                        'Select a permanent lecturer of UNUSA Information Systems to inspect their research focus, courses, and academic profile.'
+                    ) }}
                 </p>
-            @endif
-        </div>
-    </section>
-
-    <!-- Prestasi Mahasiswa (Alur foto terbuka, tanpa kotak bertumpuk) -->
-    <section id="prestasi" class="scroll-mt-16 border-y border-slate-200/70 bg-[#F6F9FC]">
-        <div class="mx-auto max-w-[1200px] px-4 py-14 sm:px-8 sm:py-16">
-            <div class="reveal mb-8 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h2 class="text-[24px] font-extrabold tracking-tight text-ink sm:text-[28px]">
-                        {{ $t('Prestasi Mahasiswa', 'Student Achievements') }}
-                    </h2>
-                    <p class="mt-1 text-sm text-[#45556C]">
-                        {{ $t('Capaian lomba dan rekognisi akademik mahasiswa Sistem Informasi UNUSA.', 'Student competition awards and academic recognitions.') }}
-                    </p>
-                </div>
-            </div>
-
-            @if($prestasi->isNotEmpty())
-                <div class="reveal-stagger grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach($prestasi as $x)
-                        @php
-                            $tingkatCls = match($x->tingkat) {
-                                'Internasional' => 'bg-violet-50 text-violet-800',
-                                'Nasional' => 'bg-[#F0F9FF] text-[#0069A8]',
-                                default => 'bg-emerald-50 text-[#047857]',
-                            };
-                        @endphp
-                        <article class="group flex min-w-0 flex-col">
-                            <div class="relative aspect-[16/10] overflow-hidden rounded-xl bg-amber-50" x-data="{ imgFailed: false }">
-                                @if($x->foto)
-                                    <img
-                                        x-show="!imgFailed"
-                                        x-on:error="imgFailed = true"
-                                        src="{{ $x->foto }}"
-                                        alt="Dokumentasi {{ $x->judul }}"
-                                        loading="lazy"
-                                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                                    />
-                                    <div x-show="!imgFailed" class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent"></div>
-                                    <span x-show="imgFailed" x-cloak class="grid h-full w-full place-items-center text-amber-700">
-                                        <i data-lucide="award" class="h-10 w-10" aria-hidden="true"></i>
-                                    </span>
-                                @else
-                                    <span class="grid h-full w-full place-items-center text-amber-700">
-                                        <i data-lucide="award" class="h-10 w-10" aria-hidden="true"></i>
-                                    </span>
-                                @endif
-
-                                <span class="absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold {{ $tingkatCls }}">
-                                    {{ $x->tingkat }}
-                                </span>
-                                <span class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FFFBEB] px-2.5 py-1 text-xs font-extrabold text-[#92400E]">
-                                    <i data-lucide="award" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                                    {{ $x->peringkat }}
-                                </span>
-                            </div>
-                            <div class="mt-3.5 flex flex-1 flex-col">
-                                <h3 class="leading-snug font-bold tracking-tight text-ink">{{ $x->judul }}</h3>
-                                <p class="mt-1.5 text-sm font-medium text-[#62748E]">
-                                    {{ $x->nama }} · {{ $x->tahun }}
-                                </p>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @else
-                <p class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-[#45556C]">
-                    {{ $t('Belum ada prestasi mahasiswa.', 'No achievements yet.') }}
-                </p>
-            @endif
-        </div>
-    </section>
-
-    <!-- Data Dosen (Direktori potret bersih tanpa kartu kotak) -->
-    <section id="dosen" class="scroll-mt-16 bg-white">
-        <div class="mx-auto max-w-[1200px] px-4 py-14 sm:px-8 sm:py-16">
-            <div class="reveal mb-10 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h2 class="text-[24px] font-extrabold tracking-tight text-ink sm:text-[28px]">
-                        {{ $t('Data Dosen', 'Lecturers') }}
-                    </h2>
-                    <p class="mt-1 text-sm text-[#45556C]">
-                        {{ $t('Dosen tetap Program Studi Sistem Informasi UNUSA beserta bidang keahliannya.', 'Permanent lecturers of UNUSA Information Systems and their areas of expertise.') }}
-                    </p>
-                </div>
             </div>
 
             @if($dosen->isNotEmpty())
-                <div class="reveal-stagger grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach($dosen as $d)
-                        @php
-                            $dosenJson = [
-                                'nama' => $d->nama,
-                                'nidn' => $d->nidn,
-                                'jabatan' => $d->jabatan,
-                                'pendidikan' => $d->pendidikan,
-                                'bidang' => $d->bidang,
-                                'foto' => $d->foto,
-                                'email' => $d->email,
-                                'mataKuliah' => $d->mata_kuliah,
-                                'profil' => $d->profil,
-                                'initials' => $d->initials(),
-                            ];
-                        @endphp
-                        <article class="flex h-full min-w-0 flex-col items-center text-center">
-                            <span x-data="{ imgFailed: false }" class="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[#F0F9FF] text-2xl font-extrabold text-[#0069A8] ring-4 ring-slate-100">
-                                @if($d->foto)
-                                    <img x-show="!imgFailed" x-on:error="imgFailed = true" src="{{ $d->foto }}" alt="Foto {{ $d->nama }}" class="h-full w-full object-cover" loading="lazy" />
-                                    <span x-show="imgFailed" x-cloak>{{ $d->initials() }}</span>
-                                @else
-                                    <span>{{ $d->initials() }}</span>
-                                @endif
-                            </span>
-                            <h3 class="mt-4 leading-snug font-bold tracking-tight text-ink">{{ $d->nama }}</h3>
-                            <p class="mt-1 text-[13px] text-[#62748E]">
-                                {{ $d->jabatan }} · {{ $d->pendidikan }}
-                            </p>
-                            <span class="mt-2.5 inline-flex rounded-full bg-[#F0F9FF] px-3 py-1 text-xs font-semibold text-[#0069A8]">
-                                {{ $d->bidang }}
-                            </span>
-                            <div class="mt-auto pt-4">
-                                <button
-                                    type="button"
-                                    @click="openModal(@js($dosenJson))"
-                                    aria-haspopup="dialog"
-                                    class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-[#0069A8] transition-colors hover:border-[#0069A8] hover:bg-[#F0F9FF]">
-                                    {{ $t('Lihat profil', 'View profile') }}
-                                </button>
+                <div class="ac-brew">
+                    <div class="ac-dosen-stage">
+                        <template x-if="currentDosen">
+                            <div class="relative h-full w-full">
+                                <template x-if="currentDosen.foto && !spotlightImgFailed">
+                                    <img :src="currentDosen.foto"
+                                         x-on:error="spotlightImgFailed = true"
+                                         :alt="'Foto ' + currentDosen.nama"
+                                         class="h-full w-full object-cover" />
+                                </template>
+                                <template x-if="!currentDosen.foto || spotlightImgFailed">
+                                    <div class="grid h-full w-full place-items-center bg-gradient-to-br from-[#164988] to-[#0E1E38] text-5xl font-extrabold text-[#F4F1EA]"
+                                         x-text="currentDosen.initials"></div>
+                                </template>
+                                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0C0F14]/90 to-transparent"></div>
+                                <div class="absolute right-5 bottom-5 left-5">
+                                    <span class="inline-flex rounded-full bg-[#0069A8] px-3 py-1 text-[11px] font-bold text-white" x-text="currentDosen.bidang"></span>
+                                    <p class="mt-2 font-mono text-xs text-[#B8C7D9]" x-text="'NIDN · ' + (currentDosen.nidn || '-')"></p>
+                                </div>
                             </div>
-                        </article>
-                    @endforeach
+                        </template>
+                    </div>
+
+                    <div>
+                        <div class="ac-blends" role="tablist" aria-label="{{ $t('Pilih dosen', 'Select lecturer') }}">
+                            @foreach($dosen as $dIdx => $d)
+                                <button type="button"
+                                        role="tab"
+                                        :aria-selected="activeDosenIdx === {{ $dIdx }} ? 'true' : 'false'"
+                                        :class="activeDosenIdx === {{ $dIdx }} ? 'is-on' : ''"
+                                        @click="selectDosen({{ $dIdx }})">
+                                    {{ $d->nama }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <template x-if="currentDosen">
+                            <div class="mt-7 border-t border-[#0F2747]/12 pt-7">
+                                <p class="text-xs font-bold tracking-[0.16em] text-[#0069A8] uppercase" x-text="currentDosen.jabatan + ' · ' + currentDosen.pendidikan"></p>
+                                <h3 class="mt-2 text-2xl font-extrabold tracking-tight text-[#0F2747] sm:text-3xl" x-text="currentDosen.nama"></h3>
+                                <p class="mt-3 text-sm leading-relaxed text-[#475569]" x-text="currentDosen.profil || @js($t('Dosen tetap aktif pada Program Studi Sistem Informasi UNUSA.', 'Active permanent lecturer at UNUSA Information Systems.'))"></p>
+
+                                <div class="mt-6 flex flex-wrap items-center gap-3">
+                                    <button type="button"
+                                            @click="openModal(currentDosen)"
+                                            aria-haspopup="dialog"
+                                            class="ac-btn-editorial">
+                                        <span>{{ $t('Lihat profil lengkap', 'View full profile') }}</span>
+                                        <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             @else
-                <p class="rounded-2xl border border-dashed border-slate-300 bg-[#F6F9FC] p-6 text-sm text-[#45556C]">
-                    {{ $t('Data dosen belum tersedia.', 'No lecturers yet.') }}
-                </p>
-            @endif
-        </div>
-    </section>
-
-    <!-- Kurikulum (Daftar akordeon menyatu dengan pemisah garis tipis) -->
-    @php
-        $kurikulumList = $kurikulum->map(fn ($c) => [
-            'id' => $c->id,
-            'tahun' => $c->tahun,
-            'semester' => $c->semester,
-            'kode' => $c->kode,
-            'nama' => $c->nama,
-            'sks' => $c->sks,
-            'pilihan' => $c->pilihan,
-        ])->values()->all();
-        $years = $kurikulum->pluck('tahun')->unique()->sortDesc()->values()->all();
-        $activeYear = $years[0] ?? date('Y');
-    @endphp
-    <section id="kurikulum" class="scroll-mt-20 border-t border-slate-200/70 bg-[#F6F9FC]" x-data="curriculumData(@js($kurikulumList), {{ $activeYear }})">
-        <div class="mx-auto max-w-[1200px] px-4 py-14 sm:px-8 sm:py-16">
-            <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h2 class="text-[24px] font-extrabold tracking-tight text-ink sm:text-[28px]">
-                        {{ $t('Kurikulum', 'Curriculum') }}
-                    </h2>
-                    <p class="mt-1.5 text-[15px] text-[#45556C]">
-                        {{ $t(
-                            'Pilih semester untuk melihat mata kuliah wajib dan pilihan.',
-                            'Choose a semester to see required and elective courses.'
-                        ) }}
-                    </p>
+                <div class="mx-auto mt-10 max-w-xl rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-[#475569]">
+                    {{ $t('Data dosen belum tersedia.', 'No lecturers available yet.') }}
                 </div>
+            @endif
+        </section>
+
+        <!-- ================================================================
+             BAND 7: KURIKULUM (#kurikulum) & DATASET EXPLORER
+             ================================================================ -->
+        <section id="kurikulum" class="ac-limited scroll-mt-16">
+            <div class="ac-limited-head" data-rise>
+                <p class="ac-tag-line">{{ $t('Struktur Akademik', 'Academic Curriculum') }}</p>
+                <h2>
+                    <span>{{ $t('Kurikulum', 'Curriculum') }}</span>
+                    <span>Sistem Informasi {{ $activeYear }}</span>
+                </h2>
+                <p>
+                    {{ $t(
+                        'Klik setiap semester untuk melihat daftar mata kuliah wajib, mata kuliah pilihan, dan bobot SKS.',
+                        'Click any semester to inspect required courses, electives, and credit weights.'
+                    ) }}
+                </p>
+
                 @if(count($years) > 1)
-                    <select
-                        aria-label="{{ $t('Tahun kurikulum', 'Curriculum year') }}"
-                        class="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100"
-                        x-model="selectedYear"
-                        @change="openSemesters = []">
-                        @foreach($years as $y)
-                            <option value="{{ $y }}">{{ $t('Kurikulum', 'Curriculum') }} {{ $y }}</option>
-                        @endforeach
-                    </select>
+                    <div class="mt-6 flex justify-center">
+                        <select aria-label="{{ $t('Tahun kurikulum', 'Curriculum year') }}"
+                                class="h-11 rounded-full border border-[#0F2747]/15 bg-white px-5 text-sm font-semibold text-[#0F2747] shadow-xs outline-none focus:border-[#0069A8]"
+                                x-model="selectedYear"
+                                @change="openSemesters = []">
+                            @foreach($years as $y)
+                                <option value="{{ $y }}">{{ $t('Kurikulum', 'Curriculum') }} {{ $y }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 @endif
             </div>
 
-            <template x-if="semesters.length === 0">
-                <p class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-[#45556C]">
-                    {{ $t(
-                        'Kurikulum belum dipublikasikan oleh program studi.',
-                        'The program has not published its curriculum yet.'
-                    ) }}
-                </p>
-            </template>
+            <div class="ac-kur-shell">
+                <template x-if="semesters.length === 0">
+                    <div class="py-10 text-center text-sm text-[#475569]">
+                        {{ $t('Kurikulum belum dipublikasikan oleh program studi.', 'The program has not published its curriculum yet.') }}
+                    </div>
+                </template>
 
-            <div class="divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200/80 bg-white" x-show="semesters.length > 0">
                 <template x-for="sem in semesters" :key="sem">
-                    <div>
-                        <button
-                            type="button"
-                            @click="toggle(sem)"
-                            :aria-expanded="isOpen(sem)"
-                            class="flex min-h-[64px] w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-[#F6F9FC]">
-                            <span
-                                class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-extrabold transition-colors"
-                                :class="isOpen(sem) ? 'bg-[#0069A8] text-white' : 'bg-[#F0F9FF] text-[#0069A8]'"
-                                x-text="sem">
-                            </span>
+                    <div class="ac-kur-row">
+                        <button type="button"
+                                @click="toggle(sem)"
+                                :aria-expanded="isOpen(sem)"
+                                class="flex min-h-[64px] w-full items-center gap-4 px-2 py-4 text-left transition hover:bg-[#0069A8]/[0.04]">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border text-sm font-extrabold tabular-nums transition-colors"
+                                  :class="isOpen(sem) ? 'border-[#0069A8] bg-[#0069A8] text-white' : 'border-[#0F2747]/20 bg-white text-[#0F2747]'"
+                                  x-text="sem"></span>
                             <span class="min-w-0 flex-1">
-                                <span class="block font-bold text-ink" x-text="'Semester ' + sem"></span>
-                                <span class="block text-sm text-[#62748E]" x-text="getSemesterSummary(sem)"></span>
+                                <span class="block text-base font-bold text-[#0F2747]" x-text="'Semester ' + sem"></span>
+                                <span class="block text-xs text-[#64748B]" x-text="getSemesterSummary(sem)"></span>
                             </span>
-                            <svg class="h-5 w-5 shrink-0 text-[#62748E] transition-transform duration-200"
+                            <svg class="h-5 w-5 shrink-0 text-[#64748B] transition-transform duration-200"
                                  :class="{ 'rotate-180': isOpen(sem) }"
                                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
 
                         <div x-show="isOpen(sem)" x-cloak>
-                            <ul class="divide-y divide-slate-100 border-t border-slate-200/70 bg-[#FAFBFD]">
+                            <ul class="divide-y divide-[#0F2747]/10 border-t border-[#0F2747]/10 bg-[#F8FBFF]">
                                 <template x-for="c in getCourses(sem)" :key="c.id">
-                                    <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_5.5rem_4.5rem]">
-                                        <span class="flex items-center gap-2 font-mono text-xs font-semibold text-[#62748E] sm:text-sm">
-                                            <svg class="h-4 w-4 shrink-0 text-[#0069A8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                                            <span x-text="c.kode"></span>
-                                        </span>
-                                        <span class="row-start-2 min-w-0 font-semibold text-ink sm:row-start-auto" x-text="c.nama"></span>
-                                        <span
-                                            class="justify-self-end rounded-md px-2 py-0.5 text-xs font-semibold sm:justify-self-start"
-                                            :class="c.pilihan ? 'bg-[#FFFBEB] text-[#92400E]' : 'bg-slate-200/70 text-slate-700'"
-                                            x-text="c.pilihan ? @js($t('Pilihan', 'Elective')) : @js($t('Wajib', 'Required'))">
-                                        </span>
-                                        <span class="row-start-2 text-right text-sm font-bold tabular-nums text-ink sm:row-start-auto" x-text="c.sks + ' SKS'"></span>
+                                    <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)_6rem_4.5rem]">
+                                        <span class="font-mono text-xs font-semibold text-[#0069A8]" x-text="c.kode"></span>
+                                        <span class="row-start-2 min-w-0 font-semibold text-[#0F2747] sm:row-start-auto" x-text="c.nama"></span>
+                                        <span class="justify-self-end rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:justify-self-start"
+                                              :class="c.pilihan ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-[#0069A8]/25 bg-[#EBF5FC] text-[#0069A8]'"
+                                              x-text="c.pilihan ? @js($t('Pilihan', 'Elective')) : @js($t('Wajib', 'Required'))"></span>
+                                        <span class="row-start-2 text-right font-bold tabular-nums text-[#0F2747] sm:row-start-auto" x-text="c.sks + ' SKS'"></span>
                                     </li>
                                 </template>
                             </ul>
@@ -532,41 +802,84 @@
                     </div>
                 </template>
             </div>
-        </div>
-    </section>
+
+            <!-- Total SKS Bar + Quick Search into Dataset Catalog -->
+            <div class="mx-auto mt-10 max-w-[1020px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+                    <span>{{ $t('Total Kurikulum Aktif', 'Active Curriculum Load') }}</span>
+                    <strong class="tabular-nums text-[#0F2747]">{{ $totalSksAll }} SKS</strong>
+                </div>
+                <div class="ac-lot-bar">
+                    <i style="transform: scaleX({{ $totalSksAll > 0 ? 1 : 0.15 }})"></i>
+                </div>
+
+                <form action="{{ route('dataset') }}"
+                      method="GET"
+                      class="mt-12 grid grid-cols-1 gap-2 rounded-2xl border border-[#0F2747]/12 bg-white p-2.5 shadow-lg shadow-[#0F2747]/5 md:grid-cols-[1fr_200px_160px_auto]">
+                    <label for="bottomSearchQ" class="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3.5 focus-within:bg-[#F4F8FD]">
+                        <i data-lucide="search" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
+                        <span class="sr-only">{{ $t('Cari dashboard atau dataset', 'Search dashboards or datasets') }}</span>
+                        <input id="bottomSearchQ"
+                               type="text"
+                               name="q"
+                               placeholder="{{ $t('Cari dataset atau arsip data di katalog...', 'Search datasets or data archives...') }}"
+                               class="w-full bg-transparent text-sm text-[#0F2747] outline-none placeholder:text-[#64748B]" />
+                    </label>
+                    <label for="bottomSearchCat" class="flex min-h-[44px] items-center border-t border-[#0F2747]/10 px-2 md:border-t-0 md:border-l">
+                        <span class="sr-only">{{ $t('Pilih kategori', 'Choose category') }}</span>
+                        <select id="bottomSearchCat" name="kategori" class="w-full bg-transparent px-2 py-2 text-sm text-[#0F2747] outline-none">
+                            <option value="all" class="bg-white text-[#0F2747]">{{ $t('Semua kategori', 'All categories') }}</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->code }}" class="bg-white text-[#0F2747]">{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label for="bottomSearchAccess" class="flex min-h-[44px] items-center border-t border-[#0F2747]/10 px-2 md:border-t-0 md:border-l">
+                        <span class="sr-only">{{ $t('Pilih akses', 'Choose access') }}</span>
+                        <select id="bottomSearchAccess" name="access" class="w-full bg-transparent px-2 py-2 text-sm text-[#0F2747] outline-none">
+                            <option value="all" class="bg-white text-[#0F2747]">{{ $t('Semua akses', 'All access') }}</option>
+                            <option value="public" class="bg-white text-[#0F2747]">{{ $t('Publik', 'Public') }}</option>
+                            <option value="terbatas" class="bg-white text-[#0F2747]">Terbatas</option>
+                            <option value="private" class="bg-white text-[#0F2747]">Private</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="ac-btn-editorial w-full md:w-auto">
+                        {{ $t('Cari Data', 'Search') }}
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
 
     <!-- Modal Dosen Detail -->
-    <div
-        x-show="modalOpen"
-        x-cloak
-        x-transition.opacity
-        class="fixed inset-0 z-50 grid place-items-end bg-slate-900/50 sm:place-items-center sm:p-6"
-        @keydown.escape.window="closeModal()"
-        @click.self="closeModal()">
-        <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dosen-modal-title"
-            class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl">
+    <div x-show="modalOpen"
+         x-cloak
+         x-transition.opacity
+         class="fixed inset-0 z-50 grid place-items-end bg-slate-950/65 backdrop-blur-xs sm:place-items-center sm:p-6"
+         @keydown.escape.window="closeModal()"
+         @click.self="closeModal()">
+        <div role="dialog"
+             aria-modal="true"
+             aria-labelledby="dosen-modal-title"
+             class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white text-ink shadow-2xl sm:rounded-2xl">
             <template x-if="selectedDosen">
                 <div class="overflow-y-auto">
-                    <div class="relative bg-gradient-to-br from-[#182654] to-[#1E3575] px-6 pt-6 pb-16 text-white sm:px-8">
+                    <div class="relative bg-[#111A2B] px-6 pt-6 pb-16 text-white sm:px-8">
                         <div class="flex items-start justify-between gap-4">
-                            <p class="text-xs font-semibold tracking-wider text-white/80 uppercase">
+                            <p class="text-xs font-semibold tracking-wider text-[#6FB6E3] uppercase">
                                 {{ $t('Profil Dosen', 'Lecturer Profile') }}
                             </p>
-                            <button
-                                type="button"
-                                @click="closeModal()"
-                                aria-label="{{ $t('Tutup', 'Close') }}"
-                                class="grid min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/20 bg-white/10 transition-colors hover:bg-white/20">
+                            <button type="button"
+                                    @click="closeModal()"
+                                    aria-label="{{ $t('Tutup', 'Close') }}"
+                                    class="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-white/20 bg-white/10 transition-colors hover:bg-white/20">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                             </button>
                         </div>
                     </div>
 
                     <div class="relative -mt-12 px-6 pb-7 sm:px-8">
-                        <span class="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#F0F9FF] text-3xl font-extrabold text-[#0069A8] shadow-md ring-4 ring-white">
+                        <span class="grid h-26 w-26 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#F0F9FF] text-3xl font-extrabold text-[#0069A8] shadow-md ring-4 ring-white">
                             <template x-if="selectedDosen.foto && !modalImgFailed">
                                 <img :src="selectedDosen.foto" x-on:error="modalImgFailed = true" :alt="'Foto ' + selectedDosen.nama" class="h-full w-full object-cover" />
                             </template>
@@ -635,11 +948,106 @@
 
 @push('scripts')
 <script>
-    function dosenModalData() {
+    function berandaPageData(rawCourses, initialYear, dosenList, prestasiCount = 0) {
         return {
             modalOpen: false,
             modalImgFailed: false,
             selectedDosen: null,
+            activeDomain: 'all',
+            activeNewsCat: 'all',
+            dosenList: dosenList || [],
+            activeDosenIdx: 0,
+            spotlightImgFailed: false,
+            courses: rawCourses || [],
+            selectedYear: initialYear,
+            openSemesters: [],
+            prestasiCount: Number(prestasiCount || 0),
+            activePrestasiIdx: 0,
+            prestasiPaused: false,
+            prestasiHovered: false,
+            prestasiTouchX: null,
+            prestasiTimer: null,
+
+            init() {
+                if (this.prestasiCount >= 2 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    this.restartPrestasiTimer();
+                }
+            },
+            restartPrestasiTimer() {
+                if (this.prestasiTimer) {
+                    clearInterval(this.prestasiTimer);
+                }
+                if (this.prestasiCount < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    return;
+                }
+                this.prestasiTimer = setInterval(() => {
+                    if (!this.prestasiPaused && !this.prestasiHovered) {
+                        this.activePrestasiIdx = (this.activePrestasiIdx + 1) % this.prestasiCount;
+                    }
+                }, 5000);
+            },
+            nextPrestasi() {
+                if (this.prestasiCount < 2) return;
+                this.activePrestasiIdx = (this.activePrestasiIdx + 1) % this.prestasiCount;
+                this.restartPrestasiTimer();
+            },
+            prevPrestasi() {
+                if (this.prestasiCount < 2) return;
+                this.activePrestasiIdx = (this.activePrestasiIdx - 1 + this.prestasiCount) % this.prestasiCount;
+                this.restartPrestasiTimer();
+            },
+            goPrestasi(idx) {
+                if (this.prestasiCount < 1) return;
+                this.activePrestasiIdx = ((idx % this.prestasiCount) + this.prestasiCount) % this.prestasiCount;
+                this.restartPrestasiTimer();
+            },
+            togglePrestasiAutoplay() {
+                this.prestasiPaused = !this.prestasiPaused;
+                if (!this.prestasiPaused) {
+                    this.restartPrestasiTimer();
+                }
+            },
+            onPrestasiTouchStart(e) {
+                this.prestasiTouchX = e.changedTouches?.[0]?.clientX ?? null;
+            },
+            onPrestasiTouchEnd(e) {
+                if (this.prestasiTouchX === null) return;
+                const endX = e.changedTouches?.[0]?.clientX ?? this.prestasiTouchX;
+                const dx = endX - this.prestasiTouchX;
+                this.prestasiTouchX = null;
+                if (Math.abs(dx) > 40) {
+                    if (dx < 0) {
+                        this.nextPrestasi();
+                    } else {
+                        this.prevPrestasi();
+                    }
+                }
+            },
+            prestasiOffset(idx) {
+                const total = this.prestasiCount;
+                if (total <= 1) return 0;
+                if (total === 2) return idx === this.activePrestasiIdx ? 0 : 1;
+                let diff = (idx - this.activePrestasiIdx) % total;
+                if (diff < 0) diff += total;
+                if (diff > total / 2) diff -= total;
+                if (total % 2 === 0 && diff === -total / 2) return total / 2;
+                return diff;
+            },
+            prestasiSlideClass(idx) {
+                const offset = this.prestasiOffset(idx);
+                if (offset === 0) return 'is-active';
+                if (offset === -1) return 'is-prev';
+                if (offset === 1) return 'is-next';
+                return offset < 0 ? 'is-far-left' : 'is-far-right';
+            },
+
+            get currentDosen() {
+                return this.dosenList[this.activeDosenIdx] || null;
+            },
+            selectDosen(idx) {
+                this.activeDosenIdx = idx;
+                this.spotlightImgFailed = false;
+            },
             openModal(dosen) {
                 this.selectedDosen = dosen;
                 this.modalImgFailed = false;
@@ -649,14 +1057,6 @@
                 this.modalOpen = false;
                 this.selectedDosen = null;
             },
-        };
-    }
-
-    function curriculumData(rawCourses, initialYear) {
-        return {
-            courses: rawCourses,
-            selectedYear: initialYear,
-            openSemesters: [],
             get list() {
                 return this.courses
                     .filter((c) => Number(c.tahun) === Number(this.selectedYear))

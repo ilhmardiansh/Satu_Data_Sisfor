@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ChartPaletteService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -72,6 +73,22 @@ class Visualization extends Model
         );
     }
 
+    protected function aggregation(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => (string) ($this->konfigurasi_query['aggregation'] ?? ($this->value_col < 0 ? 'count' : 'auto')),
+        );
+    }
+
+    protected function excludeNa(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): bool => array_key_exists('exclude_na', $this->konfigurasi_query ?? [])
+                ? (bool) $this->konfigurasi_query['exclude_na']
+                : true,
+        );
+    }
+
     protected function color(): Attribute
     {
         return Attribute::make(
@@ -83,6 +100,37 @@ class Visualization extends Model
     {
         return Attribute::make(
             get: fn (): bool => (bool) ($this->konfigurasi_query['show'] ?? true),
+        );
+    }
+
+    public function metricLabel(): string
+    {
+        if ($this->value_col < 0 || $this->aggregation === 'count') {
+            return 'Jumlah Data';
+        }
+
+        $colName = (string) (($this->dataset?->kolom ?? [])[$this->value_col] ?? 'Nilai');
+
+        return $this->aggregation === 'avg' ? "{$colName} (Rata-rata)" : $colName;
+    }
+
+    /**
+     * @return array<int, array{n: string, v: float|int}>
+     */
+    public function resolvedSeries(): array
+    {
+        $dataset = $this->dataset;
+        if (! $dataset) {
+            return [];
+        }
+
+        return ChartPaletteService::resolveSeries(
+            $dataset->kolom ?? [],
+            $dataset->baris ?? [],
+            $this->label_col,
+            $this->value_col,
+            $this->aggregation,
+            $this->exclude_na
         );
     }
 

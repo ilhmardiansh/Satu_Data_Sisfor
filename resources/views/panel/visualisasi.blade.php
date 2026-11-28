@@ -16,13 +16,18 @@
         title="Visualisasi Dashboard"
         desc="Pilih bentuk diagram sendiri, lihat data sumber, dan tayangkan grafik ke Dashboard."
     >
-        <button type="button"
-                @click="openNew()"
-                {{ empty($datasetsPayload) ? 'disabled' : '' }}
-                class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#00A6F4] px-4 py-2.5 text-sm font-bold text-[#09122C] transition hover:bg-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-45">
-            <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-            Buat visualisasi
-        </button>
+        @if(empty($datasetsPayload))
+            <span class="inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#00A6F4]/50 px-4 py-2.5 text-sm font-bold text-[#09122C]">
+                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                Buat visualisasi
+            </span>
+        @else
+            <a href="{{ route('panel.visualisasi.create') }}"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#00A6F4] px-4 py-2.5 text-sm font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
+                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                Buat visualisasi
+            </a>
+        @endif
     </x-panel-head>
 
     @if(! empty($vizPayload))
@@ -58,7 +63,7 @@
             </label>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             @foreach($vizPayload as $v)
                 @php
                     $canDelete = $user->isAdmin() || (int) $v['created_by'] === $user->id;
@@ -187,7 +192,7 @@
                                     <p class="text-lg font-extrabold leading-none tabular-nums text-slate-900"
                                        x-text="seriesTotal(itemData).toLocaleString('id-ID')"></p>
                                     <p class="mt-0.5 truncate text-[10px] font-semibold text-[#475569]"
-                                       x-text="itemData.cols?.[itemData.value_col] || ''"></p>
+                                       x-text="itemData.metricLabel || itemData.cols?.[itemData.value_col] || 'Jumlah Data'"></p>
                                 </div>
                             </div>
                         </div>
@@ -211,7 +216,7 @@
                             <thead class="sticky top-0 bg-[#F8FAFC] text-[11px] font-bold text-[#475569]">
                                 <tr>
                                     <th class="px-3 py-2 text-left" x-text="itemData.cols?.[itemData.label_col] || 'Label'"></th>
-                                    <th class="px-3 py-2 text-right" x-text="itemData.cols?.[itemData.value_col] || 'Nilai'"></th>
+                                    <th class="px-3 py-2 text-right" x-text="itemData.metricLabel || itemData.cols?.[itemData.value_col] || 'Nilai'"></th>
                                     <th class="px-3 py-2 text-right">Porsi</th>
                                 </tr>
                             </thead>
@@ -251,15 +256,14 @@
                                 <i data-lucide="table-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                 Lihat Data
                             </button>
-                            <button
-                                type="button"
-                                @click="openEdit(itemData)"
+                            <a
+                                href="{{ route('panel.visualisasi.edit', $v['code']) }}"
                                 class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#0069A8] hover:text-[#0069A8]"
                                 aria-label="Ubah"
                                 title="Ubah konfigurasi lengkap"
                             >
                                 <i data-lucide="pencil" class="h-4 w-4" aria-hidden="true"></i>
-                            </button>
+                            </a>
                             @if($canDelete)
                                 <button
                                     type="button"
@@ -285,8 +289,8 @@
                 <i data-lucide="bar-chart-3" class="h-6 w-6" aria-hidden="true"></i>
             </span>
             @if(empty($datasetsPayload))
-                <p class="mt-4 font-bold text-slate-800">Belum ada dataset bernumerik untuk divisualisasikan</p>
-                <p class="mt-1 text-sm text-[#475569]">Susun dataset rekap atau tabel bernumerik dari data yang telah lolos Pre-processing, atau muat data contoh untuk langsung melihat visualisasi dan dataset multi-tahun.</p>
+                <p class="mt-4 font-bold text-slate-800">Belum ada dataset yang memiliki data untuk divisualisasikan</p>
+                <p class="mt-1 text-sm text-[#475569]">Susun dataset dari data yang telah lolos Pre-processing, atau muat data contoh untuk langsung melihat visualisasi dan dataset multi-tahun.</p>
                 <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                     <form method="POST" action="{{ route('panel.visualisasi.seed-sample') }}">
                         @csrf
@@ -301,7 +305,7 @@
                 </div>
             @else
                 <p class="mt-4 font-bold text-slate-800">Belum ada visualisasi</p>
-                <p class="mt-1 text-sm text-[#475569]">Pilih salah satu dataset bernumerik di bawah atau klik Buat visualisasi.</p>
+                <p class="mt-1 text-sm text-[#475569]">Pilih salah satu dataset di bawah atau klik Buat visualisasi.</p>
             @endif
         </div>
     @endif
@@ -312,7 +316,7 @@
             <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h2 class="text-base font-extrabold tracking-tight text-slate-900">Dataset yang Sudah Ada Datanya ({{ count($datasetsPayload) }})</h2>
-                    <p class="mt-0.5 text-xs text-[#475569]">Lihat tabel data setiap dataset yang memiliki kolom angka atau langsung buat visualisasi baru darinya.</p>
+                    <p class="mt-0.5 text-xs text-[#475569]">Lihat tabel data setiap dataset yang siap divisualisasikan atau langsung buat visualisasi baru darinya.</p>
                 </div>
                 <a href="{{ route('panel.dataset') }}" class="text-xs font-bold text-[#0069A8] hover:underline">Buka Kelola Dataset</a>
             </div>
@@ -344,9 +348,13 @@
                             </p>
 
                             <div class="mt-2 flex flex-wrap gap-1">
-                                @foreach($ds['numericCols'] as $numColName)
-                                    <span class="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-semibold text-slate-700">{{ $numColName }}</span>
-                                @endforeach
+                                @if(! empty($ds['numericCols']))
+                                    @foreach($ds['numericCols'] as $numColName)
+                                        <span class="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-semibold text-slate-700">{{ $numColName }}</span>
+                                    @endforeach
+                                @else
+                                    <span class="rounded-md border border-sky-200 bg-[#F0F9FF] px-2 py-0.5 text-[10px] font-semibold text-[#0069A8]">Frekuensi · Jumlah Data (COUNT)</span>
+                                @endif
                             </div>
                         </div>
 
@@ -357,12 +365,11 @@
                                 <i data-lucide="table-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                 Lihat Data
                             </button>
-                            <button type="button"
-                                    @click="openNewForDataset(@js($ds['id']))"
-                                    class="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0069A8] px-3 text-xs font-bold text-white transition hover:bg-[#182654]">
+                            <a href="{{ route('panel.visualisasi.create', ['dataset' => $ds['code']]) }}"
+                               class="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0069A8] px-3 text-xs font-bold text-white transition hover:bg-[#182654]">
                                 <i data-lucide="bar-chart-3" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                 Visualisasikan
-                            </button>
+                            </a>
                         </div>
                     </div>
                 @endforeach
@@ -370,221 +377,59 @@
         </section>
     @endif
 
-    <!-- VizBuilder Modal -->
-    <template x-if="modalOpen">
-        <div class="fixed inset-0 z-50 grid place-items-end bg-slate-950/55 backdrop-blur-xs sm:place-items-center sm:p-6" @click.self="modalOpen = false" @keydown.escape.window="modalOpen = false">
-            <div role="dialog" aria-modal="true" aria-labelledby="panel-viz-modal-title" class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl">
-                <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-[#F8FAFC] px-5 pt-5 pb-4 sm:px-8 sm:pt-6">
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase">Visualisasi dashboard</p>
-                        <h2 id="panel-viz-modal-title" class="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl" x-text="isEdit ? 'Ubah visualisasi' : 'Buat visualisasi'"></h2>
-                        <p class="mt-1 text-sm text-[#475569]">Pilih sumber data, kolom, dan bentuk diagram yang ingin ditampilkan di Dashboard.</p>
-                    </div>
-                    <button type="button" @click="modalOpen = false" aria-label="Tutup" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-[#0069a8] hover:text-[#0069a8]">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
-                </div>
-
-                <form :action="formAction" method="POST" @submit="submitViz($event)" novalidate class="flex min-h-0 flex-col">
-                    @csrf
-                    <template x-if="isEdit">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
-                    <input type="hidden" name="kind" :value="v.kind">
-                    <input type="hidden" name="color" :value="v.color">
-                    <input type="hidden" name="show" :value="v.show ? '1' : '0'">
-
-                    <div class="grid grid-cols-1 gap-6 overflow-y-auto px-5 py-6 sm:px-8 lg:grid-cols-[1fr_1.1fr]">
-                        <div class="space-y-4">
-                            <label class="block">
-                                <span class="mb-1.5 block text-sm font-semibold text-slate-800">Judul visualisasi <span class="text-[#B91C1C]">*</span></span>
-                                <input type="text" name="title" x-model="v.title" placeholder="Contoh: Penerima beasiswa per tahun" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100" />
-                                <span x-show="tried && !v.title.trim()" class="mt-1 block text-xs text-[#B91C1C]">Judul wajib diisi.</span>
-                            </label>
-
-                            <label class="block">
-                                <span class="mb-1.5 block text-sm font-semibold text-slate-800">Sumber dataset <span class="text-[#B91C1C]">*</span></span>
-                                <select name="dataset_id" x-model="v.dataset_id" @change="onDatasetChange()" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100">
-                                    <template x-for="ds in usableDatasets" :key="ds.id">
-                                        <option :value="String(ds.id)" x-text="`${ds.title} (${ds.tahun} · ${ds.rowCount} baris)` + (!ds.published ? ' [draft]' : (ds.access === 'private' ? ' [private]' : ''))"></option>
-                                    </template>
-                                </select>
-                            </label>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <label class="block">
-                                    <span class="mb-1.5 block text-sm font-semibold text-slate-800">Label <span class="text-[#B91C1C]">*</span></span>
-                                    <select name="label_col" x-model.number="v.label_col" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100">
-                                        <template x-for="(col, idx) in currentDataset()?.cols || []" :key="idx">
-                                            <option :value="idx" x-text="col"></option>
-                                        </template>
-                                    </select>
-                                </label>
-                                <label class="block">
-                                    <span class="mb-1.5 block text-sm font-semibold text-slate-800">Nilai <span class="text-[#B91C1C]">*</span></span>
-                                    <select name="value_col" x-model.number="v.value_col" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100">
-                                        <template x-for="entry in Object.entries(currentDataset()?.numericCols || {})" :key="entry[0]">
-                                            <option :value="Number(entry[0])" x-text="entry[1]"></option>
-                                        </template>
-                                    </select>
-                                </label>
-                            </div>
-
-                            <div>
-                                <span class="mb-1.5 block text-sm font-semibold text-slate-800">Pilih bentuk diagram</span>
-                                <div class="grid grid-cols-4 gap-1.5">
-                                    @foreach($kinds as $k => $label)
-                                        <button type="button"
-                                                @click="v.kind = @js($k)"
-                                                :class="v.kind === @js($k) ? 'border-[#0069A8] bg-[#F0F9FF] text-[#0069A8] ring-1 ring-[#0069A8]/30' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'"
-                                                class="flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold transition">
-                                            <span>{{ $label }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            <div>
-                                <span class="mb-1.5 block text-sm font-semibold text-slate-800">Warna</span>
-                                <div class="flex gap-2">
-                                    @foreach($palettes as $k => $pal)
-                                        <button type="button" @click="v.color = @js($k)" aria-label="{{ $k }}" :class="v.color === @js($k) ? 'ring-2 ring-slate-400' : ''" class="h-7 w-7 rounded-full ring-offset-2" style="background: {{ $pal[0] }}"></button>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-800">
-                                <button type="button" role="switch" :aria-checked="v.show" @click="v.show = !v.show" :class="v.show ? 'bg-[#0069A8]' : 'bg-slate-300'" class="relative h-6 w-11 shrink-0 rounded-full transition">
-                                    <span :class="v.show ? 'left-[22px]' : 'left-0.5'" class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition"></span>
-                                </button>
-                                Tampilkan di Dashboard publik
-                            </label>
-
-                            <template x-if="currentDataset() && !currentDataset().published && v.show">
-                                <p class="text-xs font-medium text-[#92400E]">
-                                    Catatan: dataset sumber masih berstatus Draft. Terbitkan dataset di menu Kelola Dataset agar visualisasi muncul di Dashboard publik.
-                                </p>
-                            </template>
-                            <template x-if="currentDataset() && currentDataset().published && currentDataset().access === 'private' && v.show">
-                                <p class="text-xs font-medium text-[#92400E]">
-                                    Catatan: dataset sumber berstatus private, sehingga visualisasi ini hanya terlihat oleh Wali Data dan Admin. Jadikan dataset publik agar tampil di Dashboard publik.
-                                </p>
-                            </template>
-                        </div>
-
-                        <div class="flex flex-col rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <p class="font-bold text-slate-900" x-text="v.title || 'Judul visualisasi'"></p>
-                                    <p class="truncate text-xs text-[#475569]" x-text="currentDataset()?.title || ''"></p>
-                                </div>
-                                <div class="inline-flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
-                                    <button type="button" @click="modalPreviewTab = 'chart'" :class="modalPreviewTab === 'chart' ? 'bg-[#0069A8] text-white' : 'text-slate-600'" class="rounded-md px-2.5 py-1 transition">Grafik</button>
-                                    <button type="button" @click="modalPreviewTab = 'data'" :class="modalPreviewTab === 'data' ? 'bg-[#0069A8] text-white' : 'text-slate-600'" class="rounded-md px-2.5 py-1 transition">Data (<span x-text="currentDataset()?.rows?.length || 0"></span>)</button>
-                                </div>
-                            </div>
-
-                            <div x-show="modalPreviewTab === 'chart'" class="relative mt-4 h-64 rounded-xl border border-slate-200/70 bg-white p-3">
-                                <div class="h-full w-full" x-html="previewChartSvg()"></div>
-                                <div x-show="v.kind === 'donut'" class="pointer-events-none absolute inset-0 grid place-items-center text-center">
-                                    <div class="max-w-[115px] px-1">
-                                        <p class="text-xl font-extrabold leading-none tabular-nums text-slate-900" x-text="previewTotal().toLocaleString('id-ID')"></p>
-                                        <p class="mt-0.5 truncate text-[10px] font-semibold text-[#475569]" x-text="currentDataset()?.cols?.[v.value_col] || ''"></p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div x-show="modalPreviewTab === 'data'" x-cloak class="mt-4 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-white">
-                                <table class="w-full text-xs">
-                                    <thead class="sticky top-0 bg-[#F8FAFC] text-[11px] font-bold text-[#475569]">
-                                        <tr>
-                                            <th class="px-3 py-2 text-left" x-text="currentDataset()?.cols?.[v.label_col] || 'Label'"></th>
-                                            <th class="px-3 py-2 text-right" x-text="currentDataset()?.cols?.[v.value_col] || 'Nilai'"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        <template x-for="(pt, pIdx) in previewSeries()" :key="pIdx">
-                                            <tr>
-                                                <td class="px-3 py-2 font-medium text-slate-800" x-text="pt.n"></td>
-                                                <td class="px-3 py-2 text-right font-bold tabular-nums text-slate-900" x-text="pt.v.toLocaleString('id-ID')"></td>
-                                            </tr>
-                                        </template>
-                                    </tbody>
-                                    <tfoot class="border-t border-slate-200 bg-[#F8FAFC] font-bold text-slate-900">
-                                        <tr>
-                                            <td class="px-3 py-2">Total</td>
-                                            <td class="px-3 py-2 text-right tabular-nums" x-text="previewTotal().toLocaleString('id-ID')"></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
-                        <button type="button" @click="modalOpen = false" class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                            Batal
-                        </button>
-                        <button type="submit" class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#0069A8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#182654]">
-                            Simpan visualisasi
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </template>
-
     <!-- Data Detail Modal -->
-    <template x-if="dataModalOpen && activeDataItem">
-        <div class="fixed inset-0 z-50 grid place-items-end bg-slate-950/55 backdrop-blur-xs sm:place-items-center sm:p-6" @click.self="dataModalOpen = false" @keydown.escape.window="dataModalOpen = false">
-            <div role="dialog" aria-modal="true" aria-labelledby="panel-data-modal-title" class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl">
-                <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-[#F8FAFC] px-5 pt-5 pb-4 sm:px-8">
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase" x-text="activeDataItem.code ? `Data Sumber · ${activeDataItem.code}` : 'Data Sumber'"></p>
-                        <h2 id="panel-data-modal-title" class="mt-1 text-xl font-extrabold tracking-tight text-slate-900" x-text="activeDataItem.title"></h2>
-                        <p class="mt-0.5 text-xs text-[#475569]" x-text="`${(activeDataItem.rows || []).length} baris · ${(activeDataItem.cols || []).length} kolom`"></p>
+    <template x-teleport="body">
+        <template x-if="dataModalOpen && activeDataItem">
+            <div class="fixed inset-0 z-[65] grid place-items-end bg-slate-950/55 backdrop-blur-xs sm:place-items-center sm:p-6" @click.self="dataModalOpen = false" @keydown.escape.window="dataModalOpen = false">
+                <div role="dialog" aria-modal="true" aria-labelledby="panel-data-modal-title" class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl">
+                    <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-[#F8FAFC] px-5 pt-5 pb-4 sm:px-8">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase" x-text="activeDataItem.code ? `Data Sumber · ${activeDataItem.code}` : 'Data Sumber'"></p>
+                            <h2 id="panel-data-modal-title" class="mt-1 text-xl font-extrabold tracking-tight text-slate-900" x-text="activeDataItem.title"></h2>
+                            <p class="mt-0.5 text-xs text-[#475569]" x-text="`${(activeDataItem.rows || []).length} baris · ${(activeDataItem.cols || []).length} kolom`"></p>
+                        </div>
+                        <button type="button" @click="dataModalOpen = false" aria-label="Tutup" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
                     </div>
-                    <button type="button" @click="dataModalOpen = false" aria-label="Tutup" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
-                </div>
 
-                <div class="overflow-y-auto px-5 py-5 sm:px-8">
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
-                        <table class="w-full text-sm">
-                            <thead class="bg-[#F8FAFC] text-xs font-bold text-[#475569]">
-                                <tr>
-                                    <th class="px-3.5 py-2.5 text-left">#</th>
-                                    <template x-for="(col, cIdx) in activeDataItem.cols || []" :key="cIdx">
-                                        <th class="px-3.5 py-2.5 text-left whitespace-nowrap" x-text="col"></th>
-                                    </template>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                <template x-for="(row, rIdx) in activeDataItem.rows || []" :key="rIdx">
-                                    <tr class="hover:bg-[#F0F9FF]/50">
-                                        <td class="px-3.5 py-2.5 text-xs font-semibold tabular-nums text-slate-400" x-text="rIdx + 1"></td>
-                                        <template x-for="(cell, cIdx) in row" :key="cIdx">
-                                            <td class="px-3.5 py-2.5 tabular-nums text-slate-800" x-text="formatCell(cell)"></td>
+                    <div class="overflow-y-auto px-5 py-5 sm:px-8">
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-sm">
+                                <thead class="bg-[#F8FAFC] text-xs font-bold text-[#475569]">
+                                    <tr>
+                                        <th class="px-3.5 py-2.5 text-left">#</th>
+                                        <template x-for="(col, cIdx) in activeDataItem.cols || []" :key="cIdx">
+                                            <th class="px-3.5 py-2.5 text-left whitespace-nowrap" x-text="col"></th>
                                         </template>
                                     </tr>
-                                </template>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="(row, rIdx) in activeDataItem.rows || []" :key="rIdx">
+                                        <tr class="hover:bg-[#F0F9FF]/50">
+                                            <td class="px-3.5 py-2.5 text-xs font-semibold tabular-nums text-slate-400" x-text="rIdx + 1"></td>
+                                            <template x-for="(cell, cIdx) in row" :key="cIdx">
+                                                <td class="px-3.5 py-2.5 tabular-nums text-slate-800" x-text="formatCell(cell)"></td>
+                                            </template>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
+                        <button type="button" @click="downloadCsv(activeDataItem)" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
+                            <i data-lucide="download" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            Unduh CSV
+                        </button>
+                        <button type="button" @click="dataModalOpen = false" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0069A8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#182654]">
+                            Tutup
+                        </button>
                     </div>
                 </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
-                    <button type="button" @click="downloadCsv(activeDataItem)" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
-                        <i data-lucide="download" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                        Unduh CSV
-                    </button>
-                    <button type="button" @click="dataModalOpen = false" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0069A8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#182654]">
-                        Tutup
-                    </button>
-                </div>
             </div>
-        </div>
+        </template>
     </template>
 </div>
 @endsection
@@ -594,26 +439,11 @@
 <script>
 function vizManager() {
     return {
-        usableDatasets: @json($datasetsPayload),
         vizList: @json($vizPayload),
         vizFilter: 'all',
         vizQuery: '',
-        modalOpen: false,
-        modalPreviewTab: 'chart',
         dataModalOpen: false,
         activeDataItem: null,
-        isEdit: false,
-        formAction: @js(route('panel.visualisasi.store')),
-        tried: false,
-        v: {
-            title: '',
-            dataset_id: '',
-            label_col: 0,
-            value_col: 0,
-            kind: 'bar',
-            color: 'sky',
-            show: true,
-        },
 
         init() {
             this.$nextTick(() => {
@@ -623,27 +453,32 @@ function vizManager() {
             });
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    this.modalOpen = false;
                     this.dataModalOpen = false;
                 }
             });
+        },
+
+        seriesPoints(item) {
+            if (!item) return [];
+            if (Array.isArray(item.series) && item.series.length) {
+                return item.series;
+            }
+            if (!window.SatuDataCharts) return [];
+            const builder = window.SatuDataCharts.buildSeries || window.SatuDataCharts.series;
+            return builder(item.rows || [], item.label_col, item.value_col, item.aggregation || 'auto', item.excludeNa ?? true);
+        },
+
+        seriesTotal(item) {
+            const raw = this.seriesPoints(item).reduce((acc, cur) => acc + (Number(cur.v) || 0), 0);
+            return Math.round(raw * 100) / 100;
         },
 
         renderCardChart(item, kind) {
             const el = document.getElementById('panelVizChart_' + item.code);
             if (!el || !window.SatuDataCharts) return;
             window.__sdPatchCharts?.();
-            const seriesData = window.SatuDataCharts.series(item.rows, item.label_col, item.value_col);
+            const seriesData = this.seriesPoints(item);
             el.innerHTML = window.SatuDataCharts.renderSvg(kind, seriesData, item.palette, 320, 175);
-        },
-
-        seriesPoints(item) {
-            if (!item || !window.SatuDataCharts) return [];
-            return window.SatuDataCharts.series(item.rows || [], item.label_col, item.value_col);
-        },
-
-        seriesTotal(item) {
-            return this.seriesPoints(item).reduce((acc, cur) => acc + (Number(cur.v) || 0), 0);
         },
 
         matchesViz(searchKey, isShown) {
@@ -651,47 +486,6 @@ function vizManager() {
             if (this.vizFilter === 'hidden' && isShown) return false;
             const q = this.vizQuery.trim().toLowerCase();
             return !q || String(searchKey || '').includes(q);
-        },
-
-        openNew() {
-            const first = this.usableDatasets[0];
-            this.openNewForDataset(first ? first.id : '');
-        },
-
-        openNewForDataset(datasetId) {
-            const ds = this.usableDatasets.find((d) => String(d.id) === String(datasetId)) || this.usableDatasets[0];
-            const numKeys = ds ? Object.keys(ds.numericCols || {}).map(Number) : [0];
-            this.isEdit = false;
-            this.modalPreviewTab = 'chart';
-            this.formAction = @js(route('panel.visualisasi.store'));
-            this.v = {
-                title: ds ? ds.title : '',
-                dataset_id: ds ? String(ds.id) : '',
-                label_col: 0,
-                value_col: numKeys[0] ?? 0,
-                kind: 'bar',
-                color: 'sky',
-                show: true,
-            };
-            this.tried = false;
-            this.modalOpen = true;
-        },
-
-        openEdit(item) {
-            this.isEdit = true;
-            this.modalPreviewTab = 'chart';
-            this.formAction = @js(url('/panel/visualisasi')) + '/' + item.code;
-            this.v = {
-                title: item.title,
-                dataset_id: String(item.dataset_id),
-                label_col: Number(item.label_col),
-                value_col: Number(item.value_col),
-                kind: item.kind,
-                color: item.color,
-                show: !!item.show,
-            };
-            this.tried = false;
-            this.modalOpen = true;
         },
 
         openDataModal(item) {
@@ -734,44 +528,6 @@ function vizManager() {
             link.download = `${item.code || 'data'}.csv`;
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        },
-
-        currentDataset() {
-            return this.usableDatasets.find((d) => String(d.id) === String(this.v.dataset_id)) || null;
-        },
-
-        onDatasetChange() {
-            const ds = this.currentDataset();
-            if (!ds) return;
-            const numKeys = Object.keys(ds.numericCols || {}).map(Number);
-            this.v.label_col = 0;
-            this.v.value_col = numKeys[0] ?? 0;
-        },
-
-        previewSeries() {
-            const ds = this.currentDataset();
-            if (!ds || !window.SatuDataCharts) return [];
-            return window.SatuDataCharts.series(ds.rows, this.v.label_col, this.v.value_col);
-        },
-
-        previewTotal() {
-            return this.previewSeries().reduce((acc, cur) => acc + (Number(cur.v) || 0), 0);
-        },
-
-        previewChartSvg() {
-            const ds = this.currentDataset();
-            if (!ds || !window.SatuDataCharts) return '';
-            window.__sdPatchCharts?.();
-            const seriesData = this.previewSeries();
-            const pal = window.SatuDataCharts.palettes[this.v.color] || window.SatuDataCharts.palettes.sky;
-            return window.SatuDataCharts.renderSvg(this.v.kind, seriesData, pal, 320, 220);
-        },
-
-        submitViz(ev) {
-            this.tried = true;
-            if (!this.v.title.trim() || !this.currentDataset()) {
-                ev.preventDefault();
-            }
         },
     };
 }

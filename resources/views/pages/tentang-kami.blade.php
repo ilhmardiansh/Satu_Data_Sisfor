@@ -8,76 +8,54 @@
 @endphp
 
 <main>
-    <!-- Hero Banner (DPPL p. 54) -->
-    <section class="relative isolate overflow-hidden bg-gradient-to-br from-[#182654] to-[#1E3575] text-white">
+    <!-- Header Tentang Kami (UNUSA Royal Blue + Three.js Waves) -->
+    <section class="sd-royal-hero sd-royal-hero-fade relative isolate overflow-hidden text-white">
         <div data-scene="waves"
              aria-hidden="true"
-             class="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] opacity-70 md:block"
+             class="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] opacity-75 md:block"
              style="mask-image: radial-gradient(closest-side, #000 56%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 56%, transparent 98%);"></div>
 
-        <div class="relative z-10 mx-auto max-w-[1200px] px-4 py-12 sm:px-8 sm:py-16">
-            <p class="text-sm text-white/80">
-                <a href="{{ route('beranda') }}" class="hover:text-white">{{ $t('Beranda', 'Home') }}</a>
-                <span class="mx-1">/</span>
-                <span class="font-semibold text-white">{{ $t('Tentang kami', 'About us') }}</span>
-            </p>
+        <div class="relative z-10 w-full px-4 pt-24 pb-20 sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
+            <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
+                <a href="{{ route('beranda') }}" class="sd-focus-dark transition hover:text-white">{{ $t('Beranda', 'Home') }}</a>
+                <span class="mx-1.5 text-white/40">/</span>
+                <span class="font-semibold text-[#7DD3FC]">{{ $t('Tentang kami', 'About us') }}</span>
+            </nav>
 
-            <h1 class="mt-3 max-w-3xl text-[clamp(1.85rem,3.6vw,2.75rem)] leading-tight font-extrabold tracking-tight">
-                Program Studi <span class="text-[#74D4FF]">Sistem Informasi</span> UNUSA
+            <h1 class="mt-3 max-w-3xl text-[clamp(1.85rem,3.6vw,2.75rem)] leading-tight font-extrabold tracking-tight text-white">
+                Program Studi <span class="sd-royal-accent-text">Sistem Informasi</span> UNUSA
             </h1>
 
             @if($profil?->deskripsi)
-                <p class="mt-4 max-w-2xl text-base leading-relaxed text-white/85">
+                <p class="mt-3 max-w-2xl text-sm leading-relaxed text-sky-100/85 sm:text-base">
                     {{ $profil->deskripsi }}
                 </p>
             @endif
 
-            <div class="mt-8 flex flex-wrap items-end justify-between gap-6">
-                <dl class="flex flex-wrap items-center gap-x-8 gap-y-4">
-                    <div>
-                        <dt class="text-xs font-medium text-white/75">{{ $t('Akreditasi', 'Accreditation') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight text-white">
-                            {{ $profil?->akreditasi ?: $missing }}
-                        </dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-white/75">{{ $t('Tahun berdiri', 'Established') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">
-                            {{ $profil?->berdiri ?: $missing }}
-                        </dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-white/75">{{ $t('Dosen', 'Lecturers') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">
-                            {{ $dosen->count() }}
-                        </dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-white/75">{{ $t('Prestasi terbaru', 'Recent achievements') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">
-                            {{ $prestasiCount }}
-                        </dd>
-                    </div>
-                </dl>
-
-                <button type="button"
-                        data-motion-toggle
-                        onclick="toggleSceneMotion(this)"
-                        aria-pressed="false"
-                        class="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/20 md:inline-flex">
-                    <i data-lucide="pause-circle" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                    <span data-motion-label>{{ $t('Jeda latar 3D', 'Pause 3D backdrop') }}</span>
-                </button>
+            <div class="mt-7 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <p class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Akreditasi', 'Accreditation') }}</p>
+                    <p class="mt-1 text-xl font-extrabold tracking-tight text-white">{{ $profil?->akreditasi ?: $missing }}</p>
+                </div>
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <p class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Tahun berdiri', 'Established') }}</p>
+                    <p class="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-[#7DD3FC]">{{ $profil?->berdiri ?: $missing }}</p>
+                </div>
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <p class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Dosen', 'Lecturers') }}</p>
+                    <p class="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-white">{{ $dosen->count() }}</p>
+                </div>
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <p class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Prestasi terbaru', 'Recent achievements') }}</p>
+                    <p class="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-emerald-300">{{ $prestasiCount }}</p>
+                </div>
             </div>
         </div>
     </section>
 
-    <div class="mx-auto max-w-[1200px] px-4 sm:px-8">
+    <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
         <!-- Sejarah Prodi -->
-        <section id="sejarah" class="grid scroll-mt-24 grid-cols-1 gap-6 border-b border-slate-200/80 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+        <section id="sejarah" class="grid scroll-mt-24 grid-cols-1 gap-6 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <h2 class="flex items-center gap-3 self-start text-[22px] font-extrabold tracking-tight text-ink md:sticky md:top-24">
                 <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
                     <i data-lucide="history" class="h-5 w-5" aria-hidden="true"></i>
@@ -88,9 +66,10 @@
                 <p class="max-w-3xl leading-relaxed whitespace-pre-line text-[#45556C]">{{ $profil?->sejarah ?: $t('Sejarah program studi belum dipublikasikan.', 'Program history has not been published yet.') }}</p>
             </div>
         </section>
+        <div class="sd-grad-line" aria-hidden="true"></div>
 
         <!-- Tentang Prodi: Visi & Misi side-by-side (DPPL p. 54) -->
-        <section id="tentang-prodi" class="grid scroll-mt-24 grid-cols-1 gap-6 border-b border-slate-200/80 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+        <section id="tentang-prodi" class="grid scroll-mt-24 grid-cols-1 gap-6 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <h2 class="flex items-center gap-3 self-start text-[22px] font-extrabold tracking-tight text-ink md:sticky md:top-24">
                 <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
                     <i data-lucide="book-open-text" class="h-5 w-5" aria-hidden="true"></i>
@@ -133,9 +112,10 @@
                 @endif
             </div>
         </section>
+        <div class="sd-grad-line" aria-hidden="true"></div>
 
         <!-- Dosen Tetap (DPPL p. 54) -->
-        <section id="dosen-prodi" class="grid scroll-mt-24 grid-cols-1 gap-6 border-b border-slate-200/80 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+        <section id="dosen-prodi" class="grid scroll-mt-24 grid-cols-1 gap-6 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <h2 class="flex items-center gap-3 self-start text-[22px] font-extrabold tracking-tight text-ink md:sticky md:top-24">
                 <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
                     <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
@@ -173,6 +153,7 @@
                 @endif
             </div>
         </section>
+        <div class="sd-grad-line" aria-hidden="true"></div>
 
         <!-- Detail Prodi -->
         <section id="detail-prodi" class="grid scroll-mt-24 grid-cols-1 gap-6 py-12 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">

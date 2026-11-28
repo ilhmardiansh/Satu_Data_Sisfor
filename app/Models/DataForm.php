@@ -375,9 +375,33 @@ class DataForm extends Model
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function droppedColumns(): array
+    {
+        $raw = $this->ringkasan_preprocessing['dropped_columns'] ?? [];
+
+        return is_array($raw)
+            ? array_values(array_unique(array_filter(array_map('strval', $raw), static fn (string $s): bool => $s !== '')))
+            : [];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function flaggedMissingColumns(): array
+    {
+        $raw = $this->ringkasan_preprocessing['flagged_missing_columns'] ?? [];
+
+        return is_array($raw)
+            ? array_values(array_unique(array_filter(array_map('strval', $raw), static fn (string $s): bool => $s !== '')))
+            : [];
+    }
+
+    /**
      * @return array<int, array{id: string, label: string}>
      */
-    public function sourceCols(): array
+    public function sourceCols(bool $excludeDropped = false): array
     {
         $cols = [
             ['id' => '_nama', 'label' => 'Nama pengirim'],
@@ -385,9 +409,15 @@ class DataForm extends Model
             ['id' => '_at', 'label' => 'Waktu kirim'],
         ];
 
+        $droppedSet = $excludeDropped ? array_flip($this->droppedColumns()) : [];
+
         foreach ($this->fields ?? [] as $field) {
+            $fid = (string) ($field['id'] ?? '');
+            if ($excludeDropped && isset($droppedSet[$fid])) {
+                continue;
+            }
             $cols[] = [
-                'id' => (string) ($field['id'] ?? ''),
+                'id' => $fid,
                 'label' => (string) ($field['label'] ?? ''),
             ];
         }

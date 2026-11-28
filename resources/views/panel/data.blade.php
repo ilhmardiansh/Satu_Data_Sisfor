@@ -3,7 +3,24 @@
 @section('title', 'Pre-processing Data - Panel Satu Data UNUSA')
 
 @section('panel_content')
-<div x-data="collectedDataManager(@js($activeForm?->fields[0]['id'] ?? ''), {{ $problemCount > 0 ? 'true' : 'false' }})">
+@php
+    $droppedCols = $profile['dropped_columns'] ?? [];
+    $flaggedMissingCols = $profile['flagged_missing_columns'] ?? [];
+    $imputeColumnMeta = collect($profile['columns'] ?? [])->keyBy('id')->map(static fn (array $c): array => [
+        'label' => (string) ($c['label'] ?? ''),
+        'type' => (string) ($c['type'] ?? 'text'),
+        'data_kind' => (string) ($c['data_kind'] ?? 'text'),
+        'missing' => (int) ($c['missing'] ?? 0),
+        'missing_pct' => (float) ($c['missing_pct'] ?? 0),
+        'not_applicable' => (int) ($c['not_applicable'] ?? 0),
+        'not_applicable_pct' => (float) ($c['not_applicable_pct'] ?? 0),
+        'pattern' => (string) ($c['missing_pattern'] ?? 'none'),
+        'recommendation' => (string) ($c['missing_recommendation'] ?? ''),
+        'is_dropped' => (bool) ($c['is_dropped'] ?? false),
+        'is_flagged' => (bool) ($c['is_missing_flagged'] ?? false),
+    ])->all();
+@endphp
+<div x-data="collectedDataManager(@js($activeForm?->fields[0]['id'] ?? ''), {{ ($problemCount > 0 || ($profile['not_applicable_cells'] ?? 0) > 0) ? 'true' : 'false' }}, @js($imputeColumnMeta))">
     <x-panel-head
         scene="preprocessing"
         :badge="$activeForm ? $activeForm->preprocessingStatusLabel() : null"
@@ -96,6 +113,21 @@
         </form>
     </div>
 
+    @if(session('success') || session('info') || session('error'))
+        @php
+            $alertMsg = session('error') ?: (session('success') ?: session('info'));
+            $alertStyle = session('error')
+                ? 'border-red-200 bg-[#FEF2F2] text-[#B91C1C]'
+                : (session('success')
+                    ? 'border-emerald-200 bg-[#ECFDF5] text-[#047857]'
+                    : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#182654]');
+        @endphp
+        <div x-data="{ open: true }" x-show="open" role="status" class="mb-5 flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium {{ $alertStyle }}">
+            <p class="leading-relaxed">{{ $alertMsg }}</p>
+            <button type="button" @click="open = false" aria-label="Tutup notifikasi" class="shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold opacity-70 hover:opacity-100">✕</button>
+        </div>
+    @endif
+
     @if($activeForm)
         <!-- Status Kesiapan Ringkas -->
         <section class="wd-bento mb-5 overflow-hidden">
@@ -186,42 +218,62 @@
                 </div>
 
                 @if(($profile['outlier_cells'] ?? 0) > 0)
-                    <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
-                        <i data-lucide="alert-triangle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                        <span>
-                            Terdeteksi <strong>{{ $profile['outlier_cells'] }} nilai ekstrem (outlier)</strong> pada kolom numerik. Periksa baris terkait sebelum menghitung rata-rata atau membuat grafik agar skala tidak timpang.
-                        </span>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                            <span>
+                                Terdeteksi <strong>{{ $profile['outlier_cells'] }} nilai ekstrem (outlier)</strong> pada kolom numerik. Periksa salah input atau batasi nilai ekstrem (Winsorization IQR) sebelum menghitung rata-rata atau membuat grafik.
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            @foreach($profile['columns'] ?? [] as $outCol)
+                                @if(($outCol['numeric_stats']['outlier_count'] ?? 0) > 0 && ! empty($outCol['id']))
+                                    <form method="POST" action="{{ route('panel.preprocessing.winsorize', $activeForm->code) }}" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="field_code" value="{{ $outCol['id'] }}">
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#92400E] transition hover:bg-amber-100">
+                                            Winsorize {{ $outCol['label'] }} (IQR)
+                                        </button>
+                                    </form>
+                                @endif
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
                 <div x-show="standarOpen" x-cloak x-transition class="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs md:grid-cols-2">
                     <div class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-4 space-y-2">
-                        <p class="font-extrabold text-slate-900">Aturan Baku Kualitas Data per Tipe Kolom</p>
+                        <p class="font-extrabold text-slate-900">1. Data Understanding (EDA) &amp; Missing Value Struktural</p>
                         <ul class="space-y-1.5 text-[#475569]">
-                            <li><strong class="text-slate-800">1. Teks &amp; Pilihan:</strong> Spasi ganda dipangkas, label radio/select/checkbox disamakan dengan opsi resmi agar kategori grafik tidak terpecah (mis. <em>"Nasional"</em> vs <em>"nasional "</em>).</li>
-                            <li><strong class="text-slate-800">2. Angka &amp; Mata Uang:</strong> Simbol <code>Rp</code>, <code>%</code>, dan pemisah ribuan dibersihkan menjadi numerik murni agar SUM/AVG/grafik batang dapat dihitung.</li>
-                            <li><strong class="text-slate-800">3. Tanggal:</strong> Diseragamkan ke format ISO <code>YYYY-MM-DD</code> agar pengurutan grafik garis/tren kronologis akurat.</li>
-                            <li><strong class="text-slate-800">4. Jejak Audit:</strong> Nilai asli tetap disimpan sebagai <code>nilai_mentah</code> untuk audit tanpa kehilangan histori respons.</li>
+                            <li><strong class="text-slate-800">Jenis Data &amp; Skala:</strong> Bedakan <em>Numerik</em>, <em>Nominal</em> (kode hanya identitas), <em>Ordinal</em> (berurutan), dan <em>Time Series</em> sebelum memilih statistik &amp; grafik.</li>
+                            <li><strong class="text-slate-800">Missing Struktural (N/A Cabang):</strong> Sel kosong akibat percabangan formulir <u>bukan</u> missing value aktif dan tidak boleh diisi mean/median/modus — biarkan atau tandai <code>Tidak Berlaku (N/A)</code>.</li>
+                            <li><strong class="text-slate-800">Missing Aktif:</strong> Pilih <em>Mean</em> (distribusi simetris), <em>Median</em> (ada outlier/miring), <em>Modus</em> (kategorikal), <em>Nilai Tetap</em>, atau <em>Tolak</em> baris tidak layak.</li>
+                            <li><strong class="text-slate-800">Jejak Audit:</strong> Nilai asli tetap disimpan sebagai <code>nilai_mentah</code> sebelum diubah pada fase cleaning.</li>
                         </ul>
                     </div>
                     <div class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-4 space-y-2">
-                        <p class="font-extrabold text-slate-900">Standar Kelayakan Menuju Visualisasi</p>
+                        <p class="font-extrabold text-slate-900">2. Cleaning, Transformation &amp; Kelayakan Visualisasi</p>
                         <ul class="space-y-1.5 text-[#475569]">
-                            <li><strong class="text-slate-800">1. Bebas Baris Bermasalah:</strong> Wajib <code>0</code> sel wajib kosong, <code>0</code> format invalid, dan <code>0</code> duplikat sebelum Finalisasi.</li>
-                            <li><strong class="text-slate-800">2. Gunakan Versi Ringkas untuk Grafik:</strong> Pilih kolom pengelompokan dengan <code>2–12</code> nilai unik (mis. Tingkat, Skala, Status) agar grafik Batang/Donat terbaca jelas.</li>
-                            <li><strong class="text-slate-800">3. Gunakan Versi Detail untuk Tabel:</strong> Kolom teks bebas/unik tinggi (mis. Nama Kegiatan) lebih cocok disajikan dalam <em>Versi Detail (Tabel Rinci)</em>.</li>
-                            <li><strong class="text-slate-800">4. Tinjau Outlier Numerik:</strong> Jika terdapat nilai ekstrem (metode IQR), pilih agregasi <em>Median/Count</em> atau koreksi salah ketik satuan angka.</li>
+                            <li><strong class="text-slate-800">Inconsistent Data &amp; Duplikat:</strong> Seragamkan ejaan/format (mis. <code>Sby</code> → <code>Surabaya</code>, tanggal <code>YYYY-MM-DD</code>) lalu hapus/tolak record ganda.</li>
+                            <li><strong class="text-slate-800">Outlier (IQR):</strong> Tinjau apakah salah input atau kejadian valid; gunakan <em>Winsorization</em> atau agregasi <em>Median</em> agar rata-rata tidak bias.</li>
+                            <li><strong class="text-slate-800">Data Transformation:</strong> Siapkan fitur untuk Data Mining lewat <em>Label/Ordinal Encoding</em>, <em>Min-Max [0–1]</em>, dan <em>Z-Score</em> pada ekspor CSV siap analisis.</li>
+                            <li><strong class="text-slate-800">Grafik &amp; Feature Selection:</strong> Kolom <code>2–12</code> nilai unik cocok untuk grafik ringkas; hapus ID unik yang tidak informatif dan sajikan teks panjang pada tabel detail.</li>
                         </ul>
                     </div>
                 </div>
             </section>
 
-            <!-- Ringkasan Kelengkapan per Kolom -->
+            <!-- Ringkasan Kelengkapan per Kolom (EDA) -->
             <section class="wd-bento mb-5 p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900">Kelengkapan &amp; Profil Kolom</h3>
-                        <p class="text-xs text-[#475569]">Dari {{ $profile['active_count'] }} baris aktif · rata-rata lengkap {{ $profile['completeness_avg'] ?? 100 }}%</p>
+                        <h3 class="text-sm font-bold text-slate-900">Data Understanding (EDA) &amp; Profil Kolom</h3>
+                        <p class="text-xs text-[#475569]">
+                            Dari {{ $profile['active_count'] }} baris aktif · rata-rata lengkap {{ $profile['completeness_avg'] ?? 100 }}%
+                            @if(($profile['not_applicable_cells'] ?? 0) > 0)
+                                · <span class="font-semibold text-[#0069A8]">{{ $profile['not_applicable_cells'] }} sel N/A percabangan (bukan missing aktif)</span>
+                            @endif
+                        </p>
                     </div>
                     <button type="button"
                             @click="profilingExpanded = !profilingExpanded"
@@ -243,42 +295,96 @@
                                 default => ['Cocok Versi Detail', 'bg-slate-100 text-slate-700'],
                             };
                             $numStats = $colStat['numeric_stats'] ?? ['count' => 0, 'outlier_count' => 0];
+                            $naCount = (int) ($colStat['not_applicable'] ?? 0);
+                            $naUnlabeled = (int) ($colStat['not_applicable_unlabeled'] ?? 0);
+                            $isColDropped = (bool) ($colStat['is_dropped'] ?? false);
+                            $isColFlagged = (bool) ($colStat['is_missing_flagged'] ?? false);
                         @endphp
-                        <div class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
+                        <div class="flex flex-col rounded-xl border p-3.5 {{ $isColDropped ? 'border-slate-300 bg-slate-100/80 opacity-80' : 'border-slate-200/80 bg-[#F8FAFC]' }}">
                             <div class="flex items-start justify-between gap-2">
                                 <p class="truncate text-xs font-bold text-slate-900" title="{{ $colStat['label'] }}">{{ $colStat['label'] }}</p>
-                                <span class="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#0069A8] ring-1 ring-slate-200">{{ $colStat['type'] }}</span>
+                                <div class="flex shrink-0 items-center gap-1">
+                                    <span class="rounded bg-[#F0F9FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0069A8] ring-1 ring-[#BAE6FD]">{{ $colStat['data_kind_label'] ?? $colStat['type'] }}</span>
+                                    <span class="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">{{ $colStat['type'] }}</span>
+                                </div>
                             </div>
                             <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                                 <div class="h-full rounded-full {{ $colStat['completeness_pct'] >= 99.9 ? 'bg-[#047857]' : 'bg-[#0069A8]' }}" style="width: {{ $colStat['completeness_pct'] }}%"></div>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] tabular-nums text-[#475569]">
-                                <span>Lengkap: <strong class="text-slate-900">{{ $colStat['completeness_pct'] }}%</strong></span>
-                                <span>Kosong: <strong class="{{ $colStat['missing'] > 0 ? 'text-[#B91C1C]' : 'text-slate-700' }}">{{ $colStat['missing'] }}</strong></span>
+                                <span>Lengkap: <strong class="text-slate-900">{{ $colStat['completeness_pct'] }}%</strong> ({{ $colStat['filled'] }}/{{ $colStat['applicable_count'] ?? $profile['active_count'] }})</span>
+                                <span>Missing: <strong class="{{ $colStat['missing'] > 0 ? 'text-[#B91C1C]' : 'text-slate-700' }}">{{ $colStat['missing'] }}</strong>@if(($colStat['missing_pct'] ?? 0) > 0) ({{ $colStat['missing_pct'] }}%)@endif</span>
+                                @if($naCount > 0)
+                                    <span>N/A Cabang: <strong class="text-[#0069A8]">{{ $naCount }}</strong></span>
+                                @endif
                                 <span>Invalid: <strong class="{{ $colStat['invalid'] > 0 ? 'text-[#B91C1C]' : 'text-slate-700' }}">{{ $colStat['invalid'] }}</strong></span>
                                 <span>Unik: <strong class="text-slate-800">{{ $colStat['unique_count'] ?? 0 }}</strong></span>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                 <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $vizMeta[1] }}">{{ $vizMeta[0] }}</span>
+                                @if($isColDropped)
+                                    <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">Dihapus dari Analisis</span>
+                                @endif
+                                @if($isColFlagged)
+                                    <span class="rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E] ring-1 ring-amber-200">Kosong Ditandai [Is_Missing]</span>
+                                @endif
                                 @if(($colStat['non_uniform'] ?? 0) > 0)
                                     <span class="rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E]">{{ $colStat['non_uniform'] }} belum seragam</span>
                                 @endif
                                 @if(($numStats['outlier_count'] ?? 0) > 0)
                                     <span class="rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E]">{{ $numStats['outlier_count'] }} outlier</span>
                                 @endif
+                                @if(! empty($numStats['distribution']))
+                                    <span class="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">{{ $numStats['distribution'] }}</span>
+                                @endif
                             </div>
                             @if(($numStats['count'] ?? 0) > 0)
                                 <p class="mt-1.5 text-[11px] tabular-nums text-[#475569]">
-                                    Rentang: <strong class="text-slate-800">{{ $numStats['min'] }}</strong> – <strong class="text-slate-800">{{ $numStats['max'] }}</strong> (median {{ $numStats['median'] }})
+                                    Mean <strong class="text-slate-800">{{ $numStats['mean'] }}</strong> · Med <strong class="text-slate-800">{{ $numStats['median'] }}</strong> · SD <strong class="text-slate-800">{{ $numStats['std_dev'] }}</strong> · Min–Max <strong class="text-slate-800">{{ $numStats['min'] }}–{{ $numStats['max'] }}</strong>
+                                </p>
+                            @elseif(! empty($colStat['mode']))
+                                <p class="mt-1.5 truncate text-[11px] text-[#475569]" title="{{ $colStat['mode'] }}">
+                                    Modus: <strong class="text-slate-800">{{ $colStat['mode'] }}</strong> <span class="tabular-nums">({{ $colStat['mode_count'] ?? 1 }}x)</span>
                                 </p>
                             @endif
-                            @if($colStat['missing'] > 0 && ! empty($colStat['id']))
-                                <button type="button"
-                                        @click="targetMissingField(@js($colStat['id']))"
-                                        class="mt-2.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#B91C1C] transition hover:bg-red-50">
-                                    Tangani {{ $colStat['missing'] }} kosong →
-                                </button>
+                            @if(! empty($colStat['missing_recommendation']) && ($colStat['missing'] > 0 || $naCount > 0 || $isColDropped || $isColFlagged))
+                                <p class="mt-1.5 text-[11px] leading-snug text-[#475569]">
+                                    {{ $colStat['missing_recommendation'] }}
+                                </p>
                             @endif
+                            <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
+                                @if($isColDropped && ! empty($colStat['id']))
+                                    <form method="POST" action="{{ route('panel.preprocessing.restore-column', $activeForm->code) }}" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="field_code" value="{{ $colStat['id'] }}">
+                                        <input type="hidden" name="kind" value="dropped">
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-[#0069A8] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0069A8] transition hover:bg-[#F0F9FF]">
+                                            Pulihkan Kolom
+                                        </button>
+                                    </form>
+                                @elseif($isColFlagged && ! empty($colStat['id']))
+                                    <form method="POST" action="{{ route('panel.preprocessing.restore-column', $activeForm->code) }}" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="field_code" value="{{ $colStat['id'] }}">
+                                        <input type="hidden" name="kind" value="flagged">
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#92400E] transition hover:bg-amber-50">
+                                            Hapus Penanda
+                                        </button>
+                                    </form>
+                                @elseif($colStat['missing'] > 0 && ! empty($colStat['id']))
+                                    <button type="button"
+                                            @click="targetMissingField(@js($colStat['id']), 'flag_missing')"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#B91C1C] transition hover:bg-red-50">
+                                        Tangani {{ $colStat['missing'] }} missing ({{ $colStat['missing_pct'] ?? 0 }}%) →
+                                    </button>
+                                @elseif($naUnlabeled > 0 && ! empty($colStat['id']))
+                                    <button type="button"
+                                            @click="targetMissingField(@js($colStat['id']), 'mark_na')"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-[#BAE6FD] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0069A8] transition hover:bg-[#F0F9FF]">
+                                        Tandai N/A ({{ $naUnlabeled }} sel) →
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -286,32 +392,58 @@
 
             <!-- Alat Pembersihan -->
             <section class="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <form method="POST" action="{{ route('panel.preprocessing.normalize', $activeForm->code) }}" class="wd-bento flex flex-col p-5">
-                    @csrf
-                    <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase">Tahap 2</p>
-                    <p class="mt-0.5 text-sm font-bold text-slate-900">Normalisasi Format</p>
-                    <p class="mt-1 text-xs text-[#475569]">Rapikan spasi, pilihan, tanggal ISO, dan format angka.</p>
-                    <div class="mt-3.5 space-y-2.5 text-xs">
-                        <label class="flex cursor-pointer items-center gap-2 text-slate-800">
-                            <input type="checkbox" name="normalize_numbers" value="1" checked class="h-4 w-4 accent-[#0069A8]" />
-                            <span>Seragamkan angka</span>
-                        </label>
-                        <label class="block">
-                            <span class="mb-1 block font-semibold text-slate-700">Huruf kolom teks</span>
-                            <select name="text_case" class="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs text-slate-800">
-                                <option value="none">Pertahankan asli</option>
-                                <option value="title">Title Case</option>
-                                <option value="upper">HURUF BESAR</option>
-                                <option value="lower">huruf kecil</option>
+                <div class="wd-bento flex flex-col p-5">
+                    <form method="POST" action="{{ route('panel.preprocessing.normalize', $activeForm->code) }}" class="flex flex-1 flex-col">
+                        @csrf
+                        <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase">Tahap 2</p>
+                        <p class="mt-0.5 text-sm font-bold text-slate-900">Normalisasi &amp; Konsistensi</p>
+                        <p class="mt-1 text-xs text-[#475569]">Rapikan spasi, pilihan, tanggal ISO, format angka, dan ejaan tidak seragam.</p>
+                        <div class="mt-3.5 space-y-2.5 text-xs">
+                            <label class="flex cursor-pointer items-center gap-2 text-slate-800">
+                                <input type="checkbox" name="normalize_numbers" value="1" checked class="h-4 w-4 accent-[#0069A8]" />
+                                <span>Seragamkan angka</span>
+                            </label>
+                            <label class="block">
+                                <span class="mb-1 block font-semibold text-slate-700">Huruf kolom teks</span>
+                                <select name="text_case" class="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs text-slate-800">
+                                    <option value="none">Pertahankan asli</option>
+                                    <option value="title">Title Case</option>
+                                    <option value="upper">HURUF BESAR</option>
+                                    <option value="lower">huruf kecil</option>
+                                </select>
+                            </label>
+                        </div>
+                        <button type="submit" class="mt-auto pt-4">
+                            <span class="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-[#0069A8] bg-[#F0F9FF] px-3 py-2 text-xs font-bold text-[#0069A8] transition hover:bg-[#0069A8] hover:text-white">
+                                Jalankan Normalisasi
+                            </span>
+                        </button>
+                    </form>
+
+                    <div class="mt-3 border-t border-slate-100 pt-3">
+                        <button type="button"
+                                @click="replaceOpen = !replaceOpen"
+                                class="flex w-full items-center justify-between text-left text-[11px] font-bold text-[#0069A8] hover:underline">
+                            <span>Standarisasi Nilai / Ganti Ejaan (mis. Sby → Surabaya)</span>
+                            <span x-text="replaceOpen ? '−' : '+'"></span>
+                        </button>
+                        <form x-show="replaceOpen" x-cloak method="POST" action="{{ route('panel.preprocessing.replace-value', $activeForm->code) }}" class="mt-2.5 space-y-2 text-xs">
+                            @csrf
+                            <select name="field_code" class="h-8 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2 text-xs text-slate-800">
+                                @foreach($activeForm->fields ?? [] as $fl)
+                                    <option value="{{ $fl['id'] }}">{{ $fl['label'] }}</option>
+                                @endforeach
                             </select>
-                        </label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <input type="text" name="from_value" required placeholder="Nilai lama (mis. Sby)" class="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-900" />
+                                <input type="text" name="to_value" required placeholder="Standar (Surabaya)" class="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-900" />
+                            </div>
+                            <button type="submit" class="inline-flex h-8 w-full items-center justify-center rounded-lg bg-[#0069A8] px-3 text-[11px] font-bold text-white transition hover:bg-[#182654]">
+                                Seragamkan Nilai Kolom
+                            </button>
+                        </form>
                     </div>
-                    <button type="submit" class="mt-auto pt-4">
-                        <span class="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-[#0069A8] bg-[#F0F9FF] px-3 py-2 text-xs font-bold text-[#0069A8] transition hover:bg-[#0069A8] hover:text-white">
-                            Jalankan Normalisasi
-                        </span>
-                    </button>
-                </form>
+                </div>
 
                 <form method="POST" action="{{ route('panel.preprocessing.deduplicate', $activeForm->code) }}" class="wd-bento flex flex-col p-5">
                     @csrf
@@ -351,13 +483,12 @@
                 <form id="langkah-c"
                       method="POST"
                       action="{{ route('panel.preprocessing.impute', $activeForm->code) }}"
-                      x-data="{ strat: 'mode' }"
                       :class="imputePulse ? 'ring-2 ring-[#00A6F4] border-[#0069A8]' : ''"
                       class="wd-bento flex flex-col p-5 transition-all">
                     @csrf
                     <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase">Tahap 4</p>
                     <p class="mt-0.5 text-sm font-bold text-slate-900">Missing Value</p>
-                    <p class="mt-1 text-xs text-[#475569]">Isi nilai kosong atau tandai ditolak.</p>
+                    <p class="mt-1 text-xs text-[#475569]">Pilih dari 6 cara standar sesuai % kosong &amp; penyebabnya. Jangan isi 0 tanpa alasan kuat.</p>
                     <div class="mt-3.5 space-y-2 text-xs">
                         <label class="block">
                             <span class="mb-1 block font-semibold text-slate-700">Kolom</span>
@@ -367,17 +498,54 @@
                                 @endforeach
                             </select>
                         </label>
+                        <template x-if="currentColMeta()">
+                            <div class="rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-2.5 py-2 text-[11px] text-[#475569]">
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-slate-800">
+                                    <span>Missing aktif: <span class="tabular-nums" x-text="currentColMeta().missing + ' (' + currentColMeta().missing_pct + '%)'"></span></span>
+                                    <template x-if="currentColMeta().not_applicable > 0">
+                                        <span class="text-[#0069A8]" x-text="'· N/A cabang: ' + currentColMeta().not_applicable + ' (' + currentColMeta().not_applicable_pct + '%)'"></span>
+                                    </template>
+                                </div>
+                                <p class="mt-0.5 leading-snug" x-text="currentColMeta().recommendation"></p>
+                            </div>
+                        </template>
                         <label class="block">
                             <span class="mb-1 block font-semibold text-slate-700">Strategi</span>
-                            <select name="strategy" x-model="strat" class="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs text-slate-800">
-                                <option value="mode">Modus (terbanyak)</option>
-                                <option value="mean">Rata-rata (Mean)</option>
-                                <option value="median">Median</option>
-                                <option value="constant">Nilai tetap</option>
-                                <option value="reject_missing">Tandai ditolak</option>
+                            <select name="strategy" x-model="imputeStrategy" class="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs text-slate-800">
+                                <option value="flag_missing">1. Biarkan kosong + beri penanda ([Is_Missing])</option>
+                                <option value="mark_na">2. Tandai N/A · Cabang Lain ("Tidak Berlaku (N/A)")</option>
+                                <option value="mean">3. Isi pakai rata-rata (Mean)</option>
+                                <option value="median">4. Isi pakai median (Median)</option>
+                                <option value="ffill">5. Isi pakai nilai sebelumnya (Forward Fill)</option>
+                                <option value="mode">6. Isi pakai modus (Kategori terbanyak)</option>
+                                <option value="constant">7. Isi nilai tetap (Hindari isi 0 tanpa pikir)</option>
+                                <option value="reject_missing">8. Hapus baris kosong dari analisis (Tandai ditolak)</option>
+                                <option value="drop_rows">9. Hapus baris yang kosong (Permanen)</option>
+                                <option value="drop_column">10. Hapus kolom ini dari analisis (Drop Column)</option>
                             </select>
                         </label>
-                        <input x-show="strat === 'constant'" type="text" name="custom_value" placeholder="Masukkan nilai tetap..." class="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900" />
+                        <input x-show="imputeStrategy === 'constant' || imputeStrategy === 'mark_na'"
+                               x-model="imputeCustomValue"
+                               type="text"
+                               name="custom_value"
+                               :placeholder="imputeStrategy === 'mark_na' ? 'Opsional (default: Tidak Berlaku (N/A))' : 'Masukkan nilai tetap (hindari 0 sembarangan)...'"
+                               class="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900" />
+                        <p x-show="(imputeStrategy === 'mean' || imputeStrategy === 'median') && !isSelectedNumeric()"
+                           x-cloak
+                           class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-[#B91C1C]">
+                            Kolom ini bertipe teks (bukan angka), sehingga Rata-rata (Mean) dan Median tidak dapat dihitung. Gunakan Modus, Forward Fill, Nilai Tetap, atau Tandai N/A.
+                        </p>
+                        <p x-show="imputeStrategy === 'constant' && imputeCustomValue.trim() === '0'"
+                           x-cloak
+                           class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-[#B91C1C]">
+                            Peringatan: Mengisi angka 0 tanpa alasan kuat dapat mendistorsi rata-rata dan makna data!
+                        </p>
+                        <label x-show="currentColMeta() && currentColMeta().not_applicable > 0 && !['mark_na', 'drop_column', 'flag_missing'].includes(imputeStrategy)"
+                               x-cloak
+                               class="flex cursor-pointer items-start gap-2 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-2 text-[11px] text-[#182654]">
+                            <input type="checkbox" name="include_na" value="1" class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#0069A8]" />
+                            <span>Terapkan juga ke <strong x-text="currentColMeta().not_applicable"></strong> sel <strong>N/A · Cabang Lain</strong> (timpa penanda cabang lain sesuai strategi di atas)</span>
+                        </label>
                     </div>
                     <button type="submit" class="mt-auto pt-4">
                         <span class="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-[#0069A8] bg-[#F0F9FF] px-3 py-2 text-xs font-bold text-[#0069A8] transition hover:bg-[#0069A8] hover:text-white">
@@ -386,6 +554,101 @@
                     </button>
                 </form>
             </section>
+
+            @php
+                $txPreview = $profile['transformation_preview'] ?? ['encodings' => [], 'scalings' => []];
+                $hasTxPreview = ! empty($txPreview['encodings']) || ! empty($txPreview['scalings']);
+            @endphp
+            @if($hasTxPreview || ($profile['not_applicable_cells'] ?? 0) > 0)
+                <!-- Data Transformation & Kesiapan Data Mining -->
+                <section class="wd-bento mb-5 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-bold tracking-wider text-[#0069A8] uppercase">Data Transformation</p>
+                            <h3 class="mt-0.5 text-sm font-bold text-slate-900">Encoding Kategori, Min-Max, Z-Score &amp; Indikator N/A</h3>
+                            <p class="text-xs text-[#475569]">Pratinjau representasi numerik dan fitur turunan siap olah (Data Mining / Python / RapidMiner).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('panel.preprocessing.csv-transformed', $activeForm->code) }}"
+                               class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#0069A8] bg-[#F0F9FF] px-3 text-xs font-bold text-[#0069A8] transition hover:bg-[#0069A8] hover:text-white">
+                                <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                Unduh CSV Siap Data Mining
+                            </a>
+                            <button type="button"
+                                    @click="transformOpen = !transformOpen"
+                                    class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-semibold text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
+                                <span x-text="transformOpen ? 'Sembunyikan Pratinjau' : 'Lihat Pratinjau Transformasi'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="transformOpen" x-cloak x-transition class="mt-4 space-y-4 border-t border-slate-100 pt-4 text-xs">
+                        @if(! empty($txPreview['encodings']))
+                            <div>
+                                <p class="mb-2 font-extrabold text-slate-900">Label / Ordinal Encoding</p>
+                                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                    @foreach($txPreview['encodings'] as $enc)
+                                        <div class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <p class="font-bold text-slate-900">{{ $enc['label'] }}</p>
+                                                <span class="rounded bg-white px-2 py-0.5 text-[10px] font-bold text-[#0069A8] ring-1 ring-slate-200">
+                                                    {{ $enc['is_ordinal'] ? 'Ordinal' : 'Nominal' }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                                @foreach($enc['mapping'] as $lbl => $codeNum)
+                                                    <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700">
+                                                        {{ $lbl }} → <strong class="text-[#0069A8]">{{ $codeNum }}</strong>
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                            <p class="mt-2 text-[11px] text-[#475569]">{{ $enc['note'] }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        @if(! empty($txPreview['scalings']))
+                            <div>
+                                <p class="mb-2 font-extrabold text-slate-900">Normalization (Min-Max [0–1]) &amp; Standardization (Z-Score)</p>
+                                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                    @foreach($txPreview['scalings'] as $scl)
+                                        <div class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
+                                            <p class="font-bold text-slate-900">{{ $scl['label'] }}</p>
+                                            <p class="mt-0.5 text-[11px] tabular-nums text-[#475569]">
+                                                Min {{ $scl['min'] }} · Max {{ $scl['max'] }} · μ {{ $scl['mean'] }} · σ {{ $scl['std_dev'] }}
+                                            </p>
+                                            <div class="mt-2 overflow-x-auto">
+                                                <table class="w-full text-left text-[11px] tabular-nums">
+                                                    <thead>
+                                                        <tr class="border-b border-slate-200 text-[#475569]">
+                                                            <th class="py-1 pr-2">Baris</th>
+                                                            <th class="py-1 pr-2">Asli (x)</th>
+                                                            <th class="py-1 pr-2">Min-Max x'</th>
+                                                            <th class="py-1">Z-Score z</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($scl['samples'] as $smp)
+                                                            <tr class="border-b border-slate-100 last:border-0">
+                                                                <td class="py-1 pr-2 font-semibold text-slate-700">{{ $smp['sub_code'] }}</td>
+                                                                <td class="py-1 pr-2 text-slate-900">{{ $smp['raw'] }}</td>
+                                                                <td class="py-1 pr-2 text-[#0069A8]">{{ $smp['min_max'] }}</td>
+                                                                <td class="py-1 text-[#047857]">{{ $smp['z_score'] }}</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endif
         @endif
 
         <!-- Tab Filter Status Baris -->
@@ -405,8 +668,44 @@
             @endforeach
         </div>
 
+        @if(! empty($droppedCols) || ! empty($flaggedMissingCols))
+            <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
+                <span class="font-bold text-slate-700">Status Kolom:</span>
+                @foreach($activeForm->fields ?? [] as $fl)
+                    @if(in_array($fl['id'], $droppedCols, true))
+                        <form method="POST" action="{{ route('panel.preprocessing.restore-column', $activeForm->code) }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="field_code" value="{{ $fl['id'] }}">
+                            <input type="hidden" name="kind" value="dropped">
+                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
+                                <span>{{ $fl['label'] }} (Dihapus)</span>
+                                <span class="text-[#0069A8] underline">Pulihkan</span>
+                            </button>
+                        </form>
+                    @elseif(in_array($fl['id'], $flaggedMissingCols, true))
+                        <form method="POST" action="{{ route('panel.preprocessing.restore-column', $activeForm->code) }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="field_code" value="{{ $fl['id'] }}">
+                            <input type="hidden" name="kind" value="flagged">
+                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-[#FFFBEB] px-2.5 py-1 font-semibold text-[#92400E] hover:bg-amber-100">
+                                <span>{{ $fl['label'] }} (Kosong Ditandai)</span>
+                                <span class="underline">Hapus Penanda</span>
+                            </button>
+                        </form>
+                    @endif
+                @endforeach
+            </div>
+        @endif
+
         @if($submissionsPaginator->total() > 0)
-            @php $cols = $activeForm->sourceCols(); @endphp
+            @php
+                $cols = $activeForm->sourceCols(true);
+                $visibleFields = array_values(array_filter(
+                    $activeForm->fields ?? [],
+                    fn (array $fl): bool => ! in_array((string) ($fl['id'] ?? ''), $droppedCols, true)
+                ));
+                $activeFieldsBySub = $profile['active_fields_by_sub'] ?? [];
+            @endphp
             <div class="wd-bento overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="wd-hairline-table">
@@ -446,7 +745,7 @@
                                     <td class="px-4 py-3 align-top text-sm font-semibold text-slate-900">{{ $sub->user?->name ?? '-' }}</td>
                                     <td class="px-4 py-3 align-top text-sm text-slate-600">{{ $sub->user?->nim ?? '-' }}</td>
                                     <td class="px-4 py-3 align-top text-xs whitespace-nowrap text-slate-600">{{ $sub->submittedFormatted() }}</td>
-                                    @foreach($activeForm->fields ?? [] as $fl)
+                                    @foreach($visibleFields as $fl)
                                         @php
                                             $fid = $fl['id'];
                                             $val = (string) ($fieldValues[$fid] ?? '');
@@ -477,9 +776,32 @@
                                                     </div>
                                                 @endif
                                             @else
-                                                <p class="truncate">{{ $val !== '' ? $val : '-' }}</p>
-                                                @if($rawVal !== $val)
-                                                    <p class="truncate text-[11px] text-[#475569]">Mentah: {{ $rawVal !== '' ? $rawVal : '(kosong)' }}</p>
+                                                @php
+                                                    $subActiveMap = $activeFieldsBySub[$sub->id] ?? null;
+                                                    $isFieldActive = is_array($subActiveMap) ? isset($subActiveMap[$fid]) : true;
+                                                    $isNaCell = ! $isFieldActive && ($val === '' || in_array(mb_strtolower(trim($val)), \App\Services\DataQualityService::NA_MARKERS, true));
+                                                    $isFlaggedMissing = $isFieldActive && $val === '' && in_array($fid, $flaggedMissingCols, true);
+                                                @endphp
+                                                @if($isNaCell)
+                                                    <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Tidak berlaku karena responden memilih cabang pertanyaan lain (bukan missing aktif)">
+                                                        {{ $val !== '' ? $val : 'N/A · Cabang Lain' }}
+                                                    </span>
+                                                    @if($val !== '' && $rawVal !== $val)
+                                                        <p class="mt-0.5 truncate text-[11px] text-[#475569]">Mentah: {{ $rawVal !== '' ? $rawVal : '(kosong)' }}</p>
+                                                    @endif
+                                                @elseif($isFlaggedMissing)
+                                                    <span class="inline-flex items-center rounded-md border border-amber-200 bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#92400E]" title="Dibiarkan kosong secara sadar dengan penanda indikator [Is_Missing]">
+                                                        Kosong · Ditandai (Flag)
+                                                    </span>
+                                                @elseif($val === '')
+                                                    <span class="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-[#B91C1C]">
+                                                        Kosong (Missing)
+                                                    </span>
+                                                @else
+                                                    <p class="truncate">{{ $val }}</p>
+                                                    @if($rawVal !== $val)
+                                                        <p class="truncate text-[11px] text-[#475569]">Mentah: {{ $rawVal !== '' ? $rawVal : '(kosong)' }}</p>
+                                                    @endif
                                                 @endif
                                             @endif
                                         </td>
@@ -627,13 +949,27 @@
 
 @push('scripts')
 <script>
-function collectedDataManager(defaultFieldCode, initialProfilingExpanded) {
+function collectedDataManager(defaultFieldCode, initialProfilingExpanded, columnMeta) {
     return {
         importOpen: false,
         standarOpen: false,
+        replaceOpen: false,
+        transformOpen: false,
         profilingExpanded: Boolean(initialProfilingExpanded),
         imputeFieldCode: defaultFieldCode || '',
+        imputeStrategy: 'flag_missing',
+        imputeCustomValue: '',
+        imputeMeta: columnMeta || {},
         imputePulse: false,
+
+        currentColMeta() {
+            return this.imputeMeta[this.imputeFieldCode] || null;
+        },
+
+        isSelectedNumeric() {
+            const meta = this.currentColMeta();
+            return meta ? ['number', 'linear_scale', 'rating'].includes(meta.type) : false;
+        },
 
         init() {
             window.addEventListener('keydown', (e) => {
@@ -643,8 +979,9 @@ function collectedDataManager(defaultFieldCode, initialProfilingExpanded) {
             });
         },
 
-        targetMissingField(fieldCode) {
+        targetMissingField(fieldCode, strategy = 'flag_missing') {
             this.imputeFieldCode = fieldCode;
+            this.imputeStrategy = strategy || 'flag_missing';
             this.profilingExpanded = true;
             this.imputePulse = true;
             document.getElementById('langkah-c')?.scrollIntoView({ behavior: 'smooth', block: 'center' });

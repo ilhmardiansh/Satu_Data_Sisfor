@@ -34,7 +34,7 @@
     <!-- UNUSA Architectural Dark-Navy Studio Command Header -->
     <header x-show="!previewMode" class="sticky top-16 z-30 shadow-sm">
         <div class="border-b border-white/10 bg-linear-to-r from-[#09122C] via-[#101F4A] to-[#182654] text-white">
-            <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
                 <!-- Left: Back + Eyebrow + Inline Editable Title -->
                 <div class="flex min-w-0 flex-1 items-center gap-3">
                     <a href="{{ route('panel.formulir') }}"
@@ -130,7 +130,7 @@
 
         <!-- UNUSA Studio Module Strip (Segmented Pill Tabs — NO Google underline tabs) -->
         <div class="border-b border-slate-200/90 bg-white">
-            <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <div class="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
                 <div class="inline-flex rounded-xl border border-slate-200 bg-[#F8FAFC] p-1 text-xs font-bold">
                     <button type="button"
                             @click="activeTab = 'questions'"
@@ -209,7 +209,7 @@
     @endif
 
     <!-- Main Workbench Workspace -->
-    <div x-show="!previewMode" class="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6">
+    <div x-show="!previewMode" class="w-full px-4 pt-5 sm:px-6 lg:px-8">
         <div x-show="activeTab === 'questions'">
             @include('panel.partials.gform-studio-questions')
         </div>

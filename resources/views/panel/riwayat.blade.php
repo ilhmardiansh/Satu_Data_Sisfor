@@ -42,20 +42,20 @@
 
     @if($submissions->total() > 0)
         <div class="wd-bento overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="wd-hairline-table min-w-[640px]">
+            <div class="wd-scroll-thin overflow-x-auto">
+                <table class="wd-hairline-table min-w-[720px]">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Waktu kirim</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Formulir</th>
+                            <th class="px-5 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Waktu kirim</th>
+                            <th class="min-w-[260px] px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Formulir</th>
                             @if(! $own)
-                                <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Pengirim</th>
+                                <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Pengirim</th>
                             @endif
-                            <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Lampiran</th>
+                            <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Lampiran</th>
                             @if(! $own)
-                                <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Status Pre-processing</th>
+                                <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Status Pre-processing</th>
                             @endif
-                            <th class="px-4 py-3"></th>
+                            <th class="px-5 py-3.5"></th>
                         </tr>
                     </thead>
                     <tbody>

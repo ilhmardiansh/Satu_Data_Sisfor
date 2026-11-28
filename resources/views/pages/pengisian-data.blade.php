@@ -9,82 +9,70 @@
     $userRole = $user?->role ?? null;
 @endphp
 
-<main class="mx-auto max-w-[1200px] px-4 py-10 sm:px-8" x-data="pengisianDataManager()">
-    <p class="text-sm text-[#475569]">
-        <a href="{{ route('beranda') }}" class="hover:text-[#0069A8]">{{ $t('Beranda', 'Home') }}</a>
-        <span class="mx-1">/</span>
-        <span class="font-semibold text-[#0069A8]">{{ $t('Pengisian Data', 'Data Submission') }}</span>
-    </p>
-
-    <section class="relative isolate mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#182654] to-[#0069A8] text-white">
+<main class="bg-white" x-data="pengisianDataManager()">
+    <!-- Header Pengisian Data (UNUSA Royal Blue + Three.js Orbit) -->
+    <section class="sd-royal-hero sd-royal-hero-fade relative isolate overflow-hidden px-4 pt-24 pb-20 text-white sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
         <div data-scene="orbit"
              aria-hidden="true"
-             class="pointer-events-none absolute inset-y-6 right-4 hidden w-[44%] opacity-75 md:block lg:right-8 lg:w-[42%] lg:opacity-90"
+             class="pointer-events-none absolute inset-y-3 right-4 hidden w-[44%] opacity-85 md:block lg:right-10 lg:w-[42%] lg:opacity-95"
              style="mask-image: radial-gradient(closest-side, #000 66%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 98%);"></div>
 
-        <div class="relative z-10 flex flex-col gap-8 p-6 sm:p-9 md:w-[60%] lg:min-h-80 lg:justify-between">
+        <div class="relative z-10 flex flex-col gap-7 md:w-[60%] lg:min-h-72 lg:justify-between">
             <div>
-                <p class="flex items-center gap-2 text-xs font-bold tracking-wider text-[#74D4FF] uppercase motion-safe:animate-fade-up">
-                    <i data-lucide="clipboard-list" class="h-4 w-4" aria-hidden="true"></i>
-                    {{ $t('Instrumen Pengumpulan Data Model Google Forms', 'Google Forms-Style Data Collection') }}
+                <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
+                    <a href="{{ route('beranda') }}" class="sd-focus-dark transition hover:text-white">{{ $t('Beranda', 'Home') }}</a>
+                    <span class="mx-1.5 text-white/40">/</span>
+                    <span class="font-semibold text-[#7DD3FC]">{{ $t('Pengisian Data', 'Data Submission') }}</span>
+                </nav>
+
+                <p class="mt-4 inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-300/15 px-3 py-1 text-[11px] font-bold tracking-[0.1em] text-sky-200 uppercase">
+                    <i data-lucide="clipboard-list" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    {{ $t('Instrumen Pengumpulan Data Terpadu', 'Integrated Data Collection Forms') }}
                 </p>
-                <h1 class="mt-3 max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)] leading-tight font-extrabold tracking-tight motion-safe:animate-fade-up motion-safe:[animation-delay:80ms]">
-                    {{ $t('Pilih dan isi formulir pengumpulan data', 'Choose and complete your data form') }}
+                <h1 class="mt-3 max-w-2xl text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
+                    {{ $t('Pilih dan isi', 'Choose and complete') }} <span class="sd-royal-accent-text">{{ $t('formulir pengumpulan data', 'your data form') }}</span>
                 </h1>
-                <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base motion-safe:animate-fade-up motion-safe:[animation-delay:140ms]">
+                <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
                     {{ $t(
-                        'Pilih formulir yang tersedia untuk mulai mengisi data.',
-                        'Select an available form to submit your data.'
+                        'Pilih formulir yang tersedia untuk mulai mengisi data. Setiap kiriman otomatis tercatat dan divalidasi oleh Wali Data.',
+                        'Select an available form to submit your data. Every submission is automatically tracked and validated by the Data Steward.'
                     ) }}
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-end justify-between gap-6">
-                <dl class="flex flex-wrap items-center gap-x-8 gap-y-4">
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Form aktif', 'Active forms') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tabular-nums text-white" data-countup="{{ $activeCount }}">{{ $activeCount }}</dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Kategori', 'Categories') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tabular-nums text-white" data-countup="{{ $categoriesCount }}">{{ $categoriesCount }}</dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/20 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Mahasiswa', 'Students') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tabular-nums text-white" data-countup="{{ $mhsCount }}">{{ $mhsCount }}</dd>
-                    </div>
-                </dl>
-
-                <button type="button"
-                        data-motion-toggle
-                        onclick="toggleSceneMotion(this)"
-                        aria-pressed="false"
-                        class="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20 md:inline-flex">
-                    <i data-lucide="pause-circle" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                    <span data-motion-label>{{ $t('Jeda latar 3D', 'Pause 3D backdrop') }}</span>
-                </button>
+            <div class="grid max-w-lg grid-cols-3 gap-3">
+                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
+                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Form aktif', 'Active forms') }}</p>
+                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-white" data-countup="{{ $activeCount }}">{{ $activeCount }}</p>
+                </div>
+                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
+                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Kategori', 'Categories') }}</p>
+                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#7DD3FC]" data-countup="{{ $categoriesCount }}">{{ $categoriesCount }}</p>
+                </div>
+                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
+                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Mahasiswa', 'Students') }}</p>
+                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-emerald-300" data-countup="{{ $mhsCount }}">{{ $mhsCount }}</p>
+                </div>
             </div>
         </div>
     </section>
 
-    <section class="mt-8">
-        <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-[#F6F9FC] p-4 sm:flex-row">
+    <section class="w-full px-4 pt-8 pb-14 sm:px-6 lg:px-10 xl:px-12">
+        <div class="flex flex-col gap-3 rounded-2xl border border-[#0F2747]/12 bg-white p-3.5 shadow-[0_8px_24px_-14px_rgba(15,39,71,0.12)] sm:flex-row">
             <label for="formSearchInput" class="relative flex-1">
-                <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]" aria-hidden="true"></i>
+                <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true"></i>
                 <span class="sr-only">{{ $t('Cari formulir', 'Search forms') }}</span>
                 <input
                     id="formSearchInput"
                     type="text"
                     x-model="searchQuery"
-                    class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pl-10 text-sm text-slate-900 outline-none transition placeholder:text-[#475569] focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100"
+                    class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-[#F8FBFF] px-3.5 py-2.5 pl-10 text-sm text-[#0F2747] outline-none transition placeholder:text-[#64748B] focus:border-[#0069A8] focus:bg-white focus:ring-4 focus:ring-sky-100"
                     placeholder="{{ $t('Cari nama atau kategori formulir...', 'Search forms or categories...') }}"
                 />
             </label>
             <select
                 x-model="targetFilter"
-                class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-[#0069A8] focus:ring-4 focus:ring-sky-100 sm:w-48"
+                class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-[#F8FBFF] px-3 text-sm font-medium text-[#0F2747] outline-none focus:border-[#0069A8] focus:bg-white focus:ring-4 focus:ring-sky-100 sm:w-48"
                 aria-label="{{ $t('Filter sasaran', 'Target filter') }}"
             >
                 <option value="Semua">{{ $t('Semua formulir', 'All forms') }}</option>
@@ -93,9 +81,9 @@
             </select>
         </div>
 
-        <div class="mt-6 flex items-end justify-between gap-4">
+        <div class="mt-7 flex items-end justify-between gap-4">
             <div>
-                <h2 class="text-xl font-extrabold text-slate-900">
+                <h2 class="text-xl font-extrabold text-[#0F2747]">
                     {{ $t('Formulir tersedia', 'Available forms') }}
                 </h2>
                 <p class="mt-1 text-sm text-[#475569]">
@@ -106,7 +94,7 @@
 
         <div class="reveal-stagger mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" x-show="filteredForms.length > 0">
             <template x-for="form in filteredForms" :key="form.code">
-                <article class="flex min-h-80 flex-col rounded-2xl border border-slate-200/80 bg-white p-5 transition-colors hover:border-[#0069A8]">
+                <article class="sd-card sd-card-hover flex min-h-80 flex-col p-5 sm:p-6">
                     <div class="flex items-start justify-between gap-3">
                         <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
                             <template x-if="form.target === 'Mahasiswa'">

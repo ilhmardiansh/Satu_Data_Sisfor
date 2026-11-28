@@ -17,24 +17,24 @@
         };
     @endphp
 
-    <header class="wd-stage-frame mb-6 px-5 py-5 sm:px-7 sm:py-6">
+    <header class="wd-stage-frame mb-5 px-5 py-5 sm:px-6 sm:py-6">
         <div class="pointer-events-none absolute inset-0" aria-hidden="true">
             <div data-scene="walidata-header" data-scene-mode="{{ $scene }}" class="h-full w-full"></div>
         </div>
-        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09122C]/92 via-[#101F4A]/72 to-transparent" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09122C]/94 via-[#101F4A]/76 to-transparent" aria-hidden="true"></div>
 
-        <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="relative z-10 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h1 class="text-2xl font-extrabold tracking-tight text-white">{{ $title }}</h1>
+                    <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">{{ $title }}</h1>
                     @if($badge)
-                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums {{ $darkBadgeClass }}">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums sm:text-xs {{ $darkBadgeClass }}">
                             {{ $badge }}
                         </span>
                     @endif
                 </div>
                 @if($desc)
-                    <p class="mt-1.5 max-w-2xl text-sm text-slate-200">{{ $desc }}</p>
+                    <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-200/95 sm:text-sm">{{ $desc }}</p>
                 @endif
             </div>
 

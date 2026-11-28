@@ -9,6 +9,7 @@ use App\Http\Controllers\Panel\CategoryController;
 use App\Http\Controllers\Panel\CollectedDataController;
 use App\Http\Controllers\Panel\ContentController;
 use App\Http\Controllers\Panel\DataFormController;
+use App\Http\Controllers\Panel\DataLinkController;
 use App\Http\Controllers\Panel\DataRequestController;
 use App\Http\Controllers\Panel\FormSubmissionController;
 use App\Http\Controllers\Panel\ManageDatasetController;
@@ -40,6 +41,7 @@ Route::get('/berita/{code}', [BeritaController::class, 'show'])->name('berita.sh
 Route::get('/pengisian-data', [PengisianDataController::class, 'index'])->name('pengisian-data');
 Route::get('/formulir-media/{path}', [DataFormController::class, 'serveMedia'])->where('path', '.*')->name('formulir.media');
 Route::get('/formulir/{dataForm:code}', [FormSubmissionController::class, 'showPublicForm'])->name('formulir.show');
+Route::get('/arsip-data/{dataLink:code}/buka', [DataLinkController::class, 'open'])->name('arsip-data.open');
 Route::get('/tentang-kami', [TentangController::class, 'index'])->name('tentang-kami');
 
 // Authentication
@@ -84,13 +86,17 @@ Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): v
         Route::get('/data', fn (Request $request): RedirectResponse => redirect()->route('panel.preprocessing', $request->query()))->name('data');
 
         Route::get('/preprocessing/{dataForm:code}/csv', [CollectedDataController::class, 'exportCsv'])->name('preprocessing.csv');
+        Route::get('/preprocessing/{dataForm:code}/csv-transformed', [CollectedDataController::class, 'exportTransformedCsv'])->name('preprocessing.csv-transformed');
         Route::get('/data/{dataForm:code}/csv', [CollectedDataController::class, 'exportCsv'])->name('data.csv');
         Route::post('/preprocessing/{dataForm:code}/import', [CollectedDataController::class, 'importResponses'])->name('preprocessing.import');
         Route::post('/data/{dataForm:code}/import', [CollectedDataController::class, 'importResponses'])->name('data.import');
 
         Route::post('/preprocessing/{dataForm:code}/normalize', [CollectedDataController::class, 'normalizeBatch'])->name('preprocessing.normalize');
+        Route::post('/preprocessing/{dataForm:code}/replace-value', [CollectedDataController::class, 'replaceValueBatch'])->name('preprocessing.replace-value');
+        Route::post('/preprocessing/{dataForm:code}/winsorize', [CollectedDataController::class, 'winsorizeBatch'])->name('preprocessing.winsorize');
         Route::post('/preprocessing/{dataForm:code}/deduplicate', [CollectedDataController::class, 'deduplicateBatch'])->name('preprocessing.deduplicate');
         Route::post('/preprocessing/{dataForm:code}/impute', [CollectedDataController::class, 'imputeBatch'])->name('preprocessing.impute');
+        Route::post('/preprocessing/{dataForm:code}/restore-column', [CollectedDataController::class, 'restoreColumnBatch'])->name('preprocessing.restore-column');
         Route::post('/preprocessing/{dataForm:code}/standard-clean', [CollectedDataController::class, 'runStandardBatch'])->name('preprocessing.standard');
         Route::post('/preprocessing/{dataForm:code}/finalize', [CollectedDataController::class, 'finalizePreprocessing'])->name('preprocessing.finalize');
 
@@ -119,7 +125,17 @@ Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): v
         Route::put('/dataset/{dataset:code}', [ManageDatasetController::class, 'update'])->name('dataset.update');
         Route::delete('/dataset/{dataset:code}', [ManageDatasetController::class, 'destroy'])->name('dataset.destroy');
 
+        Route::get('/tautan-data', [DataLinkController::class, 'index'])->name('tautan');
+        Route::get('/tautan-data/buat', [DataLinkController::class, 'create'])->name('tautan.create');
+        Route::post('/tautan-data', [DataLinkController::class, 'store'])->name('tautan.store');
+        Route::get('/tautan-data/{dataLink:code}/ubah', [DataLinkController::class, 'edit'])->name('tautan.edit');
+        Route::put('/tautan-data/{dataLink:code}', [DataLinkController::class, 'update'])->name('tautan.update');
+        Route::patch('/tautan-data/{dataLink:code}/akses', [DataLinkController::class, 'updateAccess'])->name('tautan.access');
+        Route::delete('/tautan-data/{dataLink:code}', [DataLinkController::class, 'destroy'])->name('tautan.destroy');
+
         Route::get('/visualisasi', [VisualizationController::class, 'index'])->name('visualisasi');
+        Route::get('/visualisasi/buat', [VisualizationController::class, 'create'])->name('visualisasi.create');
+        Route::get('/visualisasi/{visualization:code}/ubah', [VisualizationController::class, 'edit'])->name('visualisasi.edit');
         Route::post('/visualisasi', [VisualizationController::class, 'store'])->name('visualisasi.store');
         Route::post('/visualisasi/muat-contoh', [VisualizationController::class, 'seedSample'])->name('visualisasi.seed-sample');
         Route::put('/visualisasi/{visualization:code}', [VisualizationController::class, 'update'])->name('visualisasi.update');

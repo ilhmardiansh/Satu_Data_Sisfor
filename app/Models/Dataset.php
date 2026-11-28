@@ -22,6 +22,7 @@ class Dataset extends Model
         'tipe_akses',
         'status_publikasi',
         'periode',
+        'kategori_periode',
         'format',
         'label_diperbarui',
         'kolom',
@@ -147,6 +148,11 @@ class Dataset extends Model
     public function isPublished(): bool
     {
         return ($this->status_publikasi ?? 'terpublikasi') === 'terpublikasi';
+    }
+
+    public function periodCategoryLabel(): string
+    {
+        return DataLink::PERIOD_CATEGORIES[$this->kategori_periode ?? 'semester'] ?? 'Setiap Semester';
     }
 
     /**

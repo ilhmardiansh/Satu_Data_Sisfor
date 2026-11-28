@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\EnsureRequesterToken;
 use App\Models\Category;
+use App\Models\DataLink;
 use App\Models\DataRequest;
 use App\Models\Dataset;
 use App\Services\SpreadsheetExportService;
@@ -23,6 +24,19 @@ class DatasetController extends Controller
         $requesterToken = $this->requesterToken($request);
         $sessionRequestCodes = (array) $request->session()->get('my_request_codes', []);
 
+        $archiveLinksCollection = DataLink::query()
+            ->with('category')
+            ->orderByDesc('tahun')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $archiveCountsByCat = $archiveLinksCollection
+            ->filter(fn (DataLink $l): bool => $l->id_kategori !== null)
+            ->groupBy('id_kategori')
+            ->map(fn ($items): int => $items->count())
+            ->all();
+
         $categories = Category::query()
             ->withCount(['datasets' => fn ($q) => $q->where('status_publikasi', 'terpublikasi')])
             ->orderBy('id')
@@ -31,7 +45,9 @@ class DatasetController extends Controller
                 'code' => $cat->code,
                 'name' => $cat->nama_kategori,
                 'desc' => $cat->deskripsi,
-                'count' => $cat->datasets_count,
+                'count' => (int) $cat->datasets_count + (int) ($archiveCountsByCat[$cat->id] ?? 0),
+                'datasetCount' => (int) $cat->datasets_count,
+                'archiveCount' => (int) ($archiveCountsByCat[$cat->id] ?? 0),
             ])
             ->values()
             ->all();
@@ -76,6 +92,8 @@ class DatasetController extends Controller
                 'id' => $d->code,
                 'tahun' => $d->tahun,
                 'periode' => $d->periode,
+                'periodCategory' => (string) ($d->kategori_periode ?: 'semester'),
+                'periodCategoryLabel' => $d->periodCategoryLabel(),
                 'kategori' => $d->category?->code ?? '',
                 'access' => $d->tipe_akses,
                 'accessible' => $accessible,
@@ -96,19 +114,63 @@ class DatasetController extends Controller
             ];
         })->values()->all();
 
-        $years = $datasetsCollection->pluck('tahun')->unique()->sortDesc()->values()->all();
+        $archiveLinks = $archiveLinksCollection->map(function (DataLink $link) use ($user): array {
+            $accessible = $link->isAccessibleBy($user);
+
+            return [
+                'id' => $link->code,
+                'title' => $link->judul,
+                'desc' => $link->deskripsi ?? '',
+                'kategori' => $link->category?->code ?? '',
+                'kategoriName' => $link->category?->nama_kategori ?? 'Umum',
+                'periodCategory' => $link->kategori_periode,
+                'periodCategoryLabel' => $link->periodCategoryLabel(),
+                'labelPeriode' => $link->label_periode ?? '',
+                'tahun' => (string) $link->tahun,
+                'platform' => $link->nama_platform ?: 'Tautan Eksternal',
+                'access' => $link->tipe_akses,
+                'accessLabel' => $link->accessLabel(),
+                'accessNote' => $link->catatan_akses ?? '',
+                'accessible' => $accessible,
+                'openUrl' => $accessible && $link->hasLink() ? route('arsip-data.open', $link->code) : null,
+                'rawUrl' => $accessible && $link->hasLink() ? $link->tautan_url : null,
+                'updated' => $link->updated_at?->locale('id')->translatedFormat('j M Y') ?? '',
+            ];
+        })->values()->all();
+
+        $years = $datasetsCollection->pluck('tahun')
+            ->merge($archiveLinksCollection->pluck('tahun')->map(fn ($y): string => (string) $y))
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
 
         $kategori = (string) $request->query('kategori', 'all');
         $access = (string) $request->query('access', 'all');
         $tahun = (string) $request->query('tahun', 'all');
         $periode = (string) $request->query('periode', 'all');
+        $archivePeriodCategories = DataLink::PERIOD_CATEGORIES;
+        $archivePeriod = (string) $request->query('kategori_periode', $request->query('periode_arsip', 'all'));
+        if ($archivePeriod !== 'all' && ! array_key_exists($archivePeriod, $archivePeriodCategories)) {
+            $archivePeriod = 'all';
+        }
+        $sourceTab = (string) $request->query('sumber', 'all');
+        if (! in_array($sourceTab, ['all', 'dataset', 'arsip'], true)) {
+            $sourceTab = 'all';
+        }
         $format = (string) $request->query('format', 'all');
-        $group = (string) $request->query('group', 'kategori');
+        $group = (string) $request->query('group', 'none');
         $q = trim((string) $request->query('q', ''));
         $purposes = DataRequest::PURPOSES;
+        $isAuthenticated = $user !== null;
 
         return view('pages.dataset', compact(
             'allDatasets',
+            'archiveLinks',
+            'archivePeriodCategories',
+            'archivePeriod',
+            'sourceTab',
+            'isAuthenticated',
             'categories',
             'years',
             'myRequests',

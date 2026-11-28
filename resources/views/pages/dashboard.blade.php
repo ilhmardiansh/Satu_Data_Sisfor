@@ -20,25 +20,25 @@
 @endphp
 
 <main>
-    <!-- Header Arsitektural Dashboard (UNUSA Benhur Navy) -->
-    <section class="sd-hero-band relative isolate overflow-hidden">
+    <!-- Header Arsitektural Dashboard (UNUSA Royal Blue + Three.js Waves) -->
+    <section class="sd-royal-hero {{ ! empty($vizList) ? 'sd-royal-hero-fade-sky' : 'sd-royal-hero-fade' }} relative isolate overflow-hidden text-white">
         <div data-scene="waves"
              aria-hidden="true"
-             class="pointer-events-none absolute inset-0 opacity-45"
-             style="mask-image: radial-gradient(ellipse at top right, #000 45%, transparent 92%); -webkit-mask-image: radial-gradient(ellipse at top right, #000 45%, transparent 92%);"></div>
+             class="pointer-events-none absolute inset-0 opacity-65"
+             style="mask-image: radial-gradient(ellipse at top right, #000 48%, transparent 94%); -webkit-mask-image: radial-gradient(ellipse at top right, #000 48%, transparent 94%);"></div>
 
-        <div class="relative z-10 mx-auto max-w-[1200px] px-4 py-10 sm:px-8 sm:py-12">
+        <div class="relative z-10 w-full px-4 pt-24 pb-20 sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="max-w-3xl">
-                    <nav aria-label="Breadcrumb" class="text-sm text-slate-200">
-                        <a href="{{ route('beranda') }}" class="sd-focus-dark hover:text-white">{{ $t('Beranda', 'Home') }}</a>
-                        <span class="mx-1.5 text-white/60">/</span>
-                        <span class="font-semibold text-[#74D4FF]">Dashboard</span>
+                    <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
+                        <a href="{{ route('beranda') }}" class="sd-focus-dark transition hover:text-white">{{ $t('Beranda', 'Home') }}</a>
+                        <span class="mx-1.5 text-white/40">/</span>
+                        <span class="font-semibold text-[#7DD3FC]">Dashboard</span>
                     </nav>
-                    <h1 class="mt-2 text-[28px] leading-tight font-extrabold tracking-tight text-white sm:text-[36px]">
-                        Dashboard Sistem Informasi
+                    <h1 class="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
+                        Dashboard <span class="sd-royal-accent-text">Sistem Informasi</span>
                     </h1>
-                    <p class="mt-2 max-w-2xl text-[15px] leading-relaxed text-slate-200">
+                    <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
                         {{ $t(
                             'Indikator kinerja tridharma, sumber daya, dan mutu Program Studi Sistem Informasi UNUSA. Ubah parameter maupun tipe grafik langsung di setiap kartu.',
                             'Tridharma performance indicators, resources, and quality assurance for UNUSA Information Systems. Switch parameters or chart types directly on each card.'
@@ -47,69 +47,88 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <a href="{{ route('dataset') }}" class="sd-focus-dark inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20">
-                        <i data-lucide="database" class="h-4 w-4 text-[#74D4FF]" aria-hidden="true"></i>
+                    <a href="{{ route('dataset') }}" class="sd-btn-glass sd-focus-dark text-xs sm:text-sm">
+                        <i data-lucide="database" class="h-4 w-4 text-[#7DD3FC]" aria-hidden="true"></i>
                         {{ $t('Buka Katalog Dataset', 'Open Dataset Catalog') }}
                     </a>
-
-                    <button type="button"
-                            data-motion-toggle
-                            onclick="toggleSceneMotion(this)"
-                            aria-pressed="false"
-                            class="sd-focus-dark hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-white/20 md:inline-flex">
-                        <i data-lucide="pause-circle" class="h-4 w-4" aria-hidden="true"></i>
-                        <span data-motion-label>{{ $t('Jeda latar 3D', 'Pause 3D backdrop') }}</span>
-                    </button>
                 </div>
             </div>
 
-            <!-- Baris Ringkasan Nyata dari Basis Data + Navigasi Seksi -->
-            <div class="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-white/15 pt-6">
-                <dl class="grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-10">
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Indikator Inti', 'Core Indicators') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $summaryStats['metricCards'] }}</dd>
+            <!-- 4 Kartu KPI Glassmorphic + Navigasi Seksi Cepat -->
+            <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Indikator Inti', 'Core Indicators') }}</span>
+                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-[#7DD3FC]">
+                            <i data-lucide="gauge" class="h-4 w-4" aria-hidden="true"></i>
+                        </span>
                     </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Visualisasi Pilihan', 'Featured Charts') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $summaryStats['featuredCharts'] }}</dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Dataset Publik', 'Public Datasets') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $summaryStats['publicDatasets'] }}</dd>
-                    </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Kategori Data', 'Data Categories') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $summaryStats['categories'] }}</dd>
-                    </div>
-                </dl>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['metricCards'] }}</p>
+                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Akademik & Non-Akademik', 'Academic & Non-Academic') }}</p>
+                </div>
 
-                <nav aria-label="{{ $t('Loncat ke seksi', 'Jump to section') }}" class="flex flex-wrap gap-2">
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Visualisasi Pilihan', 'Featured Charts') }}</span>
+                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-indigo-400/20 text-indigo-200">
+                            <i data-lucide="bar-chart-3" class="h-4 w-4" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['featuredCharts'] }}</p>
+                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Grafik interaktif tayang', 'Live interactive charts') }}</p>
+                </div>
+
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Dataset Publik', 'Public Datasets') }}</span>
+                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/20 text-emerald-300">
+                            <i data-lucide="table-2" class="h-4 w-4" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['publicDatasets'] }}</p>
+                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Terbuka untuk diunduh', 'Open for download') }}</p>
+                </div>
+
+                <div class="sd-royal-glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Kategori Data', 'Data Categories') }}</span>
+                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-200">
+                            <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['categories'] }}</p>
+                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Domain data aktif', 'Active data domains') }}</p>
+                </div>
+            </div>
+
+            @if(! empty($vizList) || $summaryStats['metricCards'] > 0)
+                <nav aria-label="{{ $t('Loncat ke seksi', 'Jump to section') }}" class="mt-5 flex flex-wrap items-center gap-2">
+                    <span class="mr-1 text-[11px] font-bold tracking-wider text-sky-100/75 uppercase">{{ $t('Lompat cepat:', 'Quick jump:') }}</span>
                     @if(! empty($vizList))
-                        <a href="#visualisasi-pilihan" class="sd-focus-dark inline-flex min-h-[40px] items-center rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+                        <a href="#visualisasi-pilihan" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
+                            <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
                             {{ $t('Visualisasi Prodi', 'Featured Charts') }}
                         </a>
                     @endif
                     @if($summaryStats['metricCards'] > 0)
-                        <a href="#seksi-akademik" class="sd-focus-dark inline-flex min-h-[40px] items-center rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+                        <a href="#seksi-akademik" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#7DD3FC]" aria-hidden="true"></span>
                             {{ $t('A. Akademik', 'A. Academic') }}
                         </a>
-                        <a href="#seksi-non-akademik" class="sd-focus-dark inline-flex min-h-[40px] items-center rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+                        <a href="#seksi-non-akademik" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true"></span>
                             {{ $t('N. Non-Akademik', 'N. Non-Academic') }}
                         </a>
                     @endif
                 </nav>
-            </div>
+            @endif
         </div>
     </section>
 
     <!-- Visualisasi Pilihan Prodi (Galeri Asimetris Terbuka) -->
     @if(! empty($vizList))
-        <section id="visualisasi-pilihan" class="scroll-mt-20 border-b border-slate-200/80 bg-[#f6f9fc] py-10 sm:py-12">
-            <div class="mx-auto max-w-[1200px] px-4 sm:px-8">
+        <section id="visualisasi-pilihan" class="scroll-mt-20 bg-gradient-to-b from-[#F4F8FD] via-[#F8FBFF] to-white py-10 sm:py-12">
+            <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div class="flex items-start gap-3">
                         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#182654] text-[#74D4FF]">
@@ -204,7 +223,7 @@
                                                 onchange="updateVizCard({{ $vIdx }})"
                                                 aria-label="Parameter nilai {{ $v['title'] }}"
                                                 class="min-h-[40px] w-full rounded-xl border border-slate-200 bg-[#f6f9fc] px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none transition-colors hover:border-[#0069a8] focus:border-[#0069a8]">
-                                            @foreach($v['numericCols'] as $cIdx => $cName)
+                                            @foreach(($v['metricOptions'] ?? $v['numericCols']) as $cIdx => $cName)
                                                 <option value="{{ $cIdx }}" {{ (int) $cIdx === (int) $v['valueCol'] ? 'selected' : '' }}>
                                                     {{ $cName }}
                                                 </option>
@@ -287,7 +306,7 @@
     @endif
 
     @if(empty($vizList) && $summaryStats['metricCards'] === 0)
-        <section id="dashboard-empty-state" class="mx-auto max-w-[1200px] px-4 py-12 sm:px-8">
+        <section id="dashboard-empty-state" class="w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-12">
             <div class="rounded-3xl border border-slate-200 bg-[#F6F9FC] p-6 sm:p-10">
                 <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 pb-6">
                     <div class="max-w-2xl">
@@ -345,10 +364,10 @@
     @endif
 
     @if($summaryStats['metricCards'] > 0)
-    <div class="mx-auto max-w-[1200px] px-4 py-12 sm:px-8">
+    <div class="w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-12">
         <!-- Seksi A -->
         <section id="seksi-akademik" class="scroll-mt-20">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+            <div class="flex flex-wrap items-end justify-between gap-3 pb-4">
                 <h2 class="flex items-center gap-3 text-2xl font-extrabold tracking-tight text-slate-900">
                     <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#0069a8] text-sm font-extrabold text-white">A</span>
                     Akademik
@@ -357,6 +376,7 @@
                     Tridharma: pendidikan, penelitian, dan pengabdian beserta luarannya
                 </p>
             </div>
+            <div class="sd-grad-line" aria-hidden="true"></div>
 
             <!-- Group A.1 (Kartu terbelah horizontal 2 kolom agar lega dibaca) -->
             <div class="mt-8">
@@ -391,7 +411,7 @@
 
         <!-- Seksi N -->
         <section id="seksi-non-akademik" class="mt-16 scroll-mt-20">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+            <div class="flex flex-wrap items-end justify-between gap-3 pb-4">
                 <h2 class="flex items-center gap-3 text-2xl font-extrabold tracking-tight text-slate-900">
                     <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#182654] text-sm font-extrabold text-white">N</span>
                     Non-Akademik
@@ -400,6 +420,7 @@
                     Sumber daya dan tata kelola yang menopang tridharma
                 </p>
             </div>
+            <div class="sd-grad-line" aria-hidden="true"></div>
 
             <!-- Group N.1 (3 kolom vertikal) -->
             <div class="mt-8">
@@ -563,9 +584,13 @@
         const colors = v.palette || window.SatuDataCharts.palettes.sky;
         const colSelect = document.getElementById('vizCol_' + idx);
         const colIdx = colSelect ? parseInt(colSelect.value, 10) : v.valueCol;
-        const seriesData = window.SatuDataCharts.series(v.rows, v.labelCol, colIdx);
+        const agg = colIdx < 0 ? 'count' : (colIdx === v.valueCol ? (v.aggregation || 'auto') : 'auto');
+        const seriesFn = window.SatuDataCharts.buildSeries || window.SatuDataCharts.series;
+        const seriesData = seriesFn(v.rows, v.labelCol, colIdx, agg, v.excludeNa ?? true);
         const total = seriesData.reduce((acc, cur) => acc + (Number(cur.v) || 0), 0);
-        const colLabel = (v.cols && v.cols[colIdx]) || '';
+        const colLabel = colIdx < 0
+            ? 'Jumlah Data'
+            : ((v.cols && v.cols[colIdx]) || '') + (agg === 'avg' ? ' (Rata-rata)' : '');
 
         document.getElementById('detailDialog').style.borderTopColor = colors[0];
         document.getElementById('detailDot').style.backgroundColor = colors[0];
@@ -579,63 +604,105 @@
         const cols = Array.isArray(v.cols) ? v.cols : [];
         const rows = Array.isArray(v.rows) ? v.rows : [];
         const numMap = v.numericCols || {};
+        const labelColName = cols[v.labelCol] || 'Kategori';
 
-        let thHtml = `<th class="px-4 py-3 text-left font-semibold">#</th>`;
-        cols.forEach((c, cIdx) => {
-            const isNum = Object.prototype.hasOwnProperty.call(numMap, cIdx);
-            thHtml += `<th class="px-4 py-3 ${isNum ? 'text-right' : 'text-left'} font-semibold">${escHtml(c)}</th>`;
-        });
-        thHtml += `<th class="px-4 py-3 text-right font-semibold">Porsi (${escHtml(colLabel)})</th>`;
-        document.getElementById('detailTheadRow').innerHTML = thHtml;
+        if (colIdx < 0) {
+            document.getElementById('detailTheadRow').innerHTML = `
+                <th class="px-4 py-3 text-left font-semibold">#</th>
+                <th class="px-4 py-3 text-left font-semibold">${escHtml(labelColName)}</th>
+                <th class="px-4 py-3 text-right font-semibold">Jumlah Data</th>
+                <th class="px-4 py-3 text-right font-semibold">Porsi</th>
+            `;
 
-        document.getElementById('detailTbody').innerHTML = rows.map((row, rIdx) => {
-            const color = colors[rIdx % colors.length];
-            const val = window.SatuDataCharts.parseNum(row[colIdx]) ?? 0;
-            const pctStr = window.SatuDataCharts.fmtPct(val, total);
-            const pctNum = total > 0 ? Math.min(100, Math.round((val / total) * 1000) / 10) : 0;
-            const cells = cols.map((_, cIdx) => {
-                const rawCell = row[cIdx];
-                const isNum = Object.prototype.hasOwnProperty.call(numMap, cIdx);
-                const parsed = isNum ? window.SatuDataCharts.parseNum(rawCell) : null;
-                const display = parsed !== null ? parsed.toLocaleString('id-ID') : escHtml(rawCell ?? '-');
-                if (cIdx === v.labelCol) {
-                    return `<td class="px-4 py-3 font-medium text-slate-900"><span class="flex items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background: ${color}"></span>${display}</span></td>`;
-                }
-                return `<td class="px-4 py-3 ${isNum ? 'text-right font-semibold tabular-nums text-slate-800' : 'text-slate-700'}">${display}</td>`;
+            document.getElementById('detailTbody').innerHTML = seriesData.map((pt, rIdx) => {
+                const color = colors[rIdx % colors.length];
+                const pctStr = window.SatuDataCharts.fmtPct(pt.v, total);
+                const pctNum = total > 0 ? Math.min(100, Math.round((pt.v / total) * 1000) / 10) : 0;
+                return `
+                    <tr class="border-t border-slate-100 hover:bg-[#f0f9ff]/60">
+                        <td class="px-4 py-3 text-xs font-semibold tabular-nums text-slate-400">${rIdx + 1}</td>
+                        <td class="px-4 py-3 font-medium text-slate-900">
+                            <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background: ${color}"></span>${escHtml(pt.n)}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900">${pt.v.toLocaleString('id-ID')}</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-[#475569]">
+                            <div class="ml-auto flex max-w-[110px] items-center justify-end gap-2">
+                                <span class="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                                    <span class="block h-full rounded-full" style="width: ${pctNum}%; background: ${color}"></span>
+                                </span>
+                                <span>${pctStr}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
             }).join('');
 
-            return `
-                <tr class="border-t border-slate-100 hover:bg-[#f0f9ff]/60">
-                    <td class="px-4 py-3 text-xs font-semibold tabular-nums text-slate-400">${rIdx + 1}</td>
-                    ${cells}
-                    <td class="px-4 py-3 text-right tabular-nums text-[#475569]">
-                        <div class="ml-auto flex max-w-[110px] items-center justify-end gap-2">
-                            <span class="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                                <span class="block h-full rounded-full" style="width: ${pctNum}%; background: ${color}"></span>
-                            </span>
-                            <span>${pctStr}</span>
-                        </div>
-                    </td>
+            document.getElementById('detailTfoot').innerHTML = `
+                <tr class="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
+                    <td class="px-4 py-3"></td>
+                    <td class="px-4 py-3">Total (${seriesData.length} kategori · ${rows.length} baris)</td>
+                    <td class="px-4 py-3 text-right tabular-nums" style="color: ${colors[0]}">${total.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right">100%</td>
                 </tr>
             `;
-        }).join('');
+        } else {
+            let thHtml = `<th class="px-4 py-3 text-left font-semibold">#</th>`;
+            cols.forEach((c, cIdx) => {
+                const isNum = Object.prototype.hasOwnProperty.call(numMap, cIdx);
+                thHtml += `<th class="px-4 py-3 ${isNum ? 'text-right' : 'text-left'} font-semibold">${escHtml(c)}</th>`;
+            });
+            thHtml += `<th class="px-4 py-3 text-right font-semibold">Porsi (${escHtml(colLabel)})</th>`;
+            document.getElementById('detailTheadRow').innerHTML = thHtml;
 
-        const footCells = cols.map((_, cIdx) => {
-            if (cIdx === 0) return `<td class="px-4 py-3">Total (${rows.length} baris)</td>`;
-            if (Object.prototype.hasOwnProperty.call(numMap, cIdx)) {
-                const sumCol = rows.reduce((acc, r) => acc + (window.SatuDataCharts.parseNum(r[cIdx]) ?? 0), 0);
-                return `<td class="px-4 py-3 text-right tabular-nums" style="color: ${cIdx === colIdx ? colors[0] : '#0f172a'}">${sumCol.toLocaleString('id-ID')}</td>`;
-            }
-            return `<td class="px-4 py-3"></td>`;
-        }).join('');
+            document.getElementById('detailTbody').innerHTML = rows.map((row, rIdx) => {
+                const color = colors[rIdx % colors.length];
+                const val = window.SatuDataCharts.parseNum(row[colIdx]) ?? 0;
+                const pctStr = window.SatuDataCharts.fmtPct(val, total);
+                const pctNum = total > 0 ? Math.min(100, Math.round((val / total) * 1000) / 10) : 0;
+                const cells = cols.map((_, cIdx) => {
+                    const rawCell = row[cIdx];
+                    const isNum = Object.prototype.hasOwnProperty.call(numMap, cIdx);
+                    const parsed = isNum ? window.SatuDataCharts.parseNum(rawCell) : null;
+                    const display = parsed !== null ? parsed.toLocaleString('id-ID') : escHtml(rawCell ?? '-');
+                    if (cIdx === v.labelCol) {
+                        return `<td class="px-4 py-3 font-medium text-slate-900"><span class="flex items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background: ${color}"></span>${display}</span></td>`;
+                    }
+                    return `<td class="px-4 py-3 ${isNum ? 'text-right font-semibold tabular-nums text-slate-800' : 'text-slate-700'}">${display}</td>`;
+                }).join('');
 
-        document.getElementById('detailTfoot').innerHTML = `
-            <tr class="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
-                <td class="px-4 py-3"></td>
-                ${footCells}
-                <td class="px-4 py-3 text-right">100%</td>
-            </tr>
-        `;
+                return `
+                    <tr class="border-t border-slate-100 hover:bg-[#f0f9ff]/60">
+                        <td class="px-4 py-3 text-xs font-semibold tabular-nums text-slate-400">${rIdx + 1}</td>
+                        ${cells}
+                        <td class="px-4 py-3 text-right tabular-nums text-[#475569]">
+                            <div class="ml-auto flex max-w-[110px] items-center justify-end gap-2">
+                                <span class="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                                    <span class="block h-full rounded-full" style="width: ${pctNum}%; background: ${color}"></span>
+                                </span>
+                                <span>${pctStr}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const footCells = cols.map((_, cIdx) => {
+                if (cIdx === 0) return `<td class="px-4 py-3">Total (${rows.length} baris)</td>`;
+                if (Object.prototype.hasOwnProperty.call(numMap, cIdx)) {
+                    const sumCol = rows.reduce((acc, r) => acc + (window.SatuDataCharts.parseNum(r[cIdx]) ?? 0), 0);
+                    return `<td class="px-4 py-3 text-right tabular-nums" style="color: ${cIdx === colIdx ? colors[0] : '#0f172a'}">${sumCol.toLocaleString('id-ID')}</td>`;
+                }
+                return `<td class="px-4 py-3"></td>`;
+            }).join('');
+
+            document.getElementById('detailTfoot').innerHTML = `
+                <tr class="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
+                    <td class="px-4 py-3"></td>
+                    ${footCells}
+                    <td class="px-4 py-3 text-right">100%</td>
+                </tr>
+            `;
+        }
 
         document.getElementById('detailDownloadBtn').onclick = () => {
             const esc = (val) => {
@@ -666,8 +733,9 @@
         const colSelect = document.getElementById('vizCol_' + idx);
         const kindSelect = document.getElementById('vizKind_' + idx);
         const cardEl = document.getElementById('vizCardArt_' + idx);
-        const colIdx = parseInt(colSelect.value, 10);
-        const kind = kindSelect.value;
+        const colIdx = colSelect ? parseInt(colSelect.value, 10) : v.valueCol;
+        const agg = colIdx < 0 ? 'count' : (colIdx === v.valueCol ? (v.aggregation || 'auto') : 'auto');
+        const kind = kindSelect ? kindSelect.value : v.kind;
         const colors = v.palette || window.SatuDataCharts.palettes.sky;
 
         const pillContainer = document.getElementById('vizKindPills_' + idx);
@@ -680,8 +748,9 @@
             });
         }
 
-        const seriesData = window.SatuDataCharts.series(v.rows, v.labelCol, colIdx);
-        const total = seriesData.reduce((acc, cur) => acc + cur.v, 0);
+        const seriesFn = window.SatuDataCharts.buildSeries || window.SatuDataCharts.series;
+        const seriesData = seriesFn(v.rows, v.labelCol, colIdx, agg, v.excludeNa ?? true);
+        const total = seriesData.reduce((acc, cur) => acc + (Number(cur.v) || 0), 0);
         const maxVal = Math.max(...seriesData.map((x) => Math.max(0, Number(x.v) || 0)), 1);
 
         const renderSlot = document.getElementById('vizRenderSlot_' + idx);
@@ -689,7 +758,9 @@
         const legend = document.getElementById('vizLegend_' + idx);
         const tableWrap = document.getElementById('vizTableWrap_' + idx);
         const totalFormatted = total.toLocaleString('id-ID');
-        const colLabel = v.cols[colIdx] || '';
+        const colLabel = colIdx < 0
+            ? 'Jumlah Data'
+            : ((v.cols && v.cols[colIdx]) || '') + (agg === 'avg' ? ' (Rata-rata)' : '');
 
         if (cardEl) {
             cardEl.dataset.defaultTotal = totalFormatted;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Achievement;
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\DataLink;
 use App\Models\Dataset;
 use App\Models\Lecturer;
 use App\Models\NewsArticle;
@@ -20,8 +21,9 @@ class BerandaController extends Controller
         $berita = NewsArticle::query()
             ->orderByDesc('created_at')
             ->orderBy('id')
-            ->limit(3)
+            ->limit(6)
             ->get();
+        $totalBerita = NewsArticle::query()->count();
         $prestasi = Achievement::query()
             ->orderByDesc('tahun')
             ->orderBy('id')
@@ -37,7 +39,23 @@ class BerandaController extends Controller
             ->get();
         $categories = Category::query()
             ->orderBy('id')
-            ->get(['id', 'code', 'nama_kategori']);
+            ->get(['id', 'code', 'nama_kategori', 'deskripsi']);
+
+        $datasetCountsByCat = Dataset::published()
+            ->selectRaw('id_kategori, COUNT(*) as cnt')
+            ->groupBy('id_kategori')
+            ->pluck('cnt', 'id_kategori');
+
+        $archiveCountsByCat = DataLink::query()
+            ->whereNotNull('id_kategori')
+            ->selectRaw('id_kategori, COUNT(*) as cnt')
+            ->groupBy('id_kategori')
+            ->pluck('cnt', 'id_kategori');
+
+        $categoryDataCounts = [];
+        foreach ($categories as $cat) {
+            $categoryDataCounts[$cat->id] = (int) ($datasetCountsByCat[$cat->id] ?? 0) + (int) ($archiveCountsByCat[$cat->id] ?? 0);
+        }
 
         $shownVisualizationsCount = Visualization::datasetCharts()
             ->with('dataset')
@@ -47,6 +65,7 @@ class BerandaController extends Controller
 
         $heroStats = [
             'datasets' => Dataset::published()->count(),
+            'archives' => DataLink::query()->count(),
             'dashboards' => $shownVisualizationsCount,
             'categories' => $categories->count(),
         ];
@@ -54,10 +73,12 @@ class BerandaController extends Controller
         return view('pages.beranda', compact(
             'profil',
             'berita',
+            'totalBerita',
             'prestasi',
             'dosen',
             'kurikulum',
             'categories',
+            'categoryDataCounts',
             'heroStats'
         ));
     }

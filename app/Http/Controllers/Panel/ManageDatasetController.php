@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\DataForm;
+use App\Models\DataLink;
 use App\Models\Dataset;
 use App\Services\DataQualityService;
 use App\Services\DatasetBuilderService;
@@ -12,6 +13,7 @@ use App\Support\CodeGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ManageDatasetController extends Controller
@@ -174,6 +176,7 @@ class ManageDatasetController extends Controller
         }
 
         $sourceConfig = is_array($dataset->konfigurasi_sumber) ? $dataset->konfigurasi_sumber : [];
+        $periodCategories = DataLink::PERIOD_CATEGORIES;
 
         return view('panel.dataset-edit', compact(
             'dataset',
@@ -181,7 +184,8 @@ class ManageDatasetController extends Controller
             'sourceForm',
             'sourceFormPayload',
             'canRebuildSource',
-            'sourceConfig'
+            'sourceConfig',
+            'periodCategories'
         ));
     }
 
@@ -227,13 +231,15 @@ class ManageDatasetController extends Controller
         $preselectedExistingDataset = $preselectedFormCode !== ''
             ? $alreadyBuiltDatasets->firstWhere('form_code', $preselectedFormCode)
             : null;
+        $periodCategories = DataLink::PERIOD_CATEGORIES;
 
         return view('panel.dataset-create', compact(
             'categories',
             'readyFormsPayload',
             'preselectedFormCode',
             'alreadyBuiltDatasets',
-            'preselectedExistingDataset'
+            'preselectedExistingDataset',
+            'periodCategories'
         ));
     }
 
@@ -259,6 +265,7 @@ class ManageDatasetController extends Controller
             'category_id' => ['required', 'integer', 'exists:kategori,id'],
             'tahun' => ['required', 'digits:4'],
             'periode' => ['required', 'in:Ganjil,Genap'],
+            'kategori_periode' => ['nullable', 'string', Rule::in(array_keys(DataLink::PERIOD_CATEGORIES))],
             'access' => ['required', 'in:public,private'],
             'publish_status' => ['nullable', 'in:draft,terpublikasi'],
             'format' => ['required', 'in:CSV,XLSX'],
@@ -308,6 +315,7 @@ class ManageDatasetController extends Controller
             'deskripsi' => trim((string) ($validated['description'] ?? '')) ?: "Disusun dari formulir {$form->judul} setelah fase pre-processing.",
             'tahun' => (string) $validated['tahun'],
             'periode' => $validated['periode'],
+            'kategori_periode' => (string) ($validated['kategori_periode'] ?? 'semester'),
             'tipe_akses' => $validated['access'],
             'status_publikasi' => $publishStatus,
             'format' => $validated['format'],
@@ -439,6 +447,7 @@ class ManageDatasetController extends Controller
             'category_id' => ['required', 'integer', 'exists:kategori,id'],
             'tahun' => ['required', 'digits:4'],
             'periode' => ['required', 'in:Ganjil,Genap'],
+            'kategori_periode' => ['nullable', 'string', Rule::in(array_keys(DataLink::PERIOD_CATEGORIES))],
             'access' => ['required', 'in:public,private'],
             'publish_status' => ['nullable', 'in:draft,terpublikasi'],
             'format' => ['required', 'in:CSV,XLSX'],
@@ -484,6 +493,7 @@ class ManageDatasetController extends Controller
             'id_kategori' => (int) $validated['category_id'],
             'tahun' => (string) $validated['tahun'],
             'periode' => $validated['periode'],
+            'kategori_periode' => (string) ($validated['kategori_periode'] ?? ($dataset->kategori_periode ?: 'semester')),
             'tipe_akses' => $validated['access'],
             'status_publikasi' => (string) ($validated['publish_status'] ?? $dataset->status_publikasi ?? 'terpublikasi'),
             'format' => $validated['format'],

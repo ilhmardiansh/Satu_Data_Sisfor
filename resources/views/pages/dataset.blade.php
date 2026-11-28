@@ -5,76 +5,95 @@
 @section('content')
 @php
     $datasetCount = count($allDatasets);
-    $publicCount = count(array_filter($allDatasets, fn (array $d): bool => ($d['access'] ?? '') === 'public'));
-    $privateCount = $datasetCount - $publicCount;
+    $archiveCount = count($archiveLinks ?? []);
+    $publicCount = count(array_filter($allDatasets, fn (array $d): bool => ($d['access'] ?? '') === 'public'))
+        + count(array_filter($archiveLinks ?? [], fn (array $a): bool => ($a['access'] ?? '') === 'publik'));
+    $privateCount = ($datasetCount + $archiveCount) - $publicCount;
     $categoryCount = count($categories);
 @endphp
 
 <main x-data="datasetManager()" x-cloak @keydown.escape.window="closeModal()">
-    <!-- Header Arsitektural & Bilah Pencarian Mengambang (UNUSA Identity Motif) -->
+    <!-- Header Arsitektural & Bilah Pencarian Mengambang (UNUSA Royal Blue + Three.js Network) -->
     <section class="relative isolate">
-        <div class="sd-hero-band relative overflow-hidden">
-            <div data-scene="ambient"
+        <div class="sd-royal-hero sd-royal-hero-fade relative overflow-hidden text-white">
+            <div data-scene="network"
                  aria-hidden="true"
-                 class="pointer-events-none absolute -top-6 right-0 hidden h-56 w-[440px] opacity-75 lg:block"
-                 style="mask-image: radial-gradient(closest-side, #000 58%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 98%);"></div>
+                 class="pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] opacity-75 lg:block"
+                 style="mask-image: radial-gradient(closest-side, #000 56%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 56%, transparent 98%);"></div>
 
-            <div class="relative z-10 mx-auto max-w-[1200px] px-4 pt-10 pb-16 sm:px-8 sm:pt-12 sm:pb-20">
+            <div class="relative z-10 w-full px-4 pt-24 pb-24 sm:px-6 sm:pt-28 sm:pb-28 lg:px-10 xl:px-12">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="max-w-3xl">
-                        <nav aria-label="Breadcrumb" class="text-sm text-slate-200">
-                            <a href="{{ route('beranda') }}" class="sd-focus-dark hover:text-white">{{ $t('Beranda', 'Home') }}</a>
-                            <span class="mx-1.5 text-white/60">/</span>
-                            <span class="font-semibold text-[#74D4FF]">Dataset</span>
+                        <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
+                            <a href="{{ route('beranda') }}" class="sd-focus-dark transition hover:text-white">{{ $t('Beranda', 'Home') }}</a>
+                            <span class="mx-1.5 text-white/40">/</span>
+                            <span class="font-semibold text-[#7DD3FC]">Dataset</span>
                         </nav>
 
-                        <h1 class="mt-2 text-[28px] leading-tight font-extrabold tracking-tight text-white sm:text-[36px]">
-                            Dataset Sistem Informasi
+                        <h1 class="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
+                            Dataset <span class="sd-royal-accent-text">Sistem Informasi</span>
                         </h1>
-                        <p class="mt-2 max-w-2xl text-[15px] leading-relaxed text-slate-200">
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
                             {{ $t(
-                                'Jelajahi kumpulan data resmi Prodi Sistem Informasi UNUSA dalam format CSV dan XLSX. Dataset publik terbuka langsung, sedangkan dataset private memerlukan persetujuan Wali Data.',
-                                'Browse official UNUSA Information Systems datasets in CSV and XLSX formats. Public datasets are immediately accessible; private datasets require Data Steward approval.'
+                                'Jelajahi kumpulan data resmi Prodi Sistem Informasi UNUSA dalam format CSV dan XLSX serta arsip data berkala. Dataset publik terbuka langsung, sedangkan dataset private memerlukan persetujuan Wali Data.',
+                                'Browse official UNUSA Information Systems datasets in CSV and XLSX formats along with periodic data archives. Public datasets are immediately accessible; private datasets require Data Steward approval.'
                             ) }}
                         </p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <a href="{{ route('dashboard') }}" class="sd-focus-dark inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20">
-                            <i data-lucide="layout-grid" class="h-4 w-4 text-[#74D4FF]" aria-hidden="true"></i>
+                        <a href="{{ route('dashboard') }}" class="sd-btn-glass sd-focus-dark text-xs sm:text-sm">
+                            <i data-lucide="layout-grid" class="h-4 w-4 text-[#7DD3FC]" aria-hidden="true"></i>
                             {{ $t('Lihat Dashboard', 'View Dashboard') }}
                         </a>
                     </div>
                 </div>
 
-                <dl class="mt-7 grid grid-cols-2 gap-x-8 gap-y-4 border-t border-white/15 pt-5 sm:flex sm:flex-wrap sm:items-center sm:gap-x-10">
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Total Dataset', 'Total Datasets') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $datasetCount }}</dd>
+                <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                    <div class="sd-royal-glass rounded-2xl p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Dataset Tabel', 'Tabular Datasets') }}</span>
+                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-[#7DD3FC]">
+                                <i data-lucide="table-2" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $datasetCount }}</p>
                     </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Akses Publik', 'Public Access') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-[#74D4FF]">{{ $publicCount }}</dd>
+                    <div class="sd-royal-glass rounded-2xl p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Arsip Data (Link)', 'Archive Links') }}</span>
+                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-300/20 text-[#BAE6FD]">
+                                <i data-lucide="link-2" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-[#7DD3FC]">{{ $archiveCount }}</p>
                     </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Akses Private', 'Private Access') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $privateCount }}</dd>
+                    <div class="sd-royal-glass rounded-2xl p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Akses Publik', 'Public Access') }}</span>
+                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/20 text-emerald-300">
+                                <i data-lucide="unlock" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $publicCount }}</p>
                     </div>
-                    <div class="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true"></div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-200">{{ $t('Kategori Aktif', 'Active Categories') }}</dt>
-                        <dd class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $categoryCount }}</dd>
+                    <div class="sd-royal-glass rounded-2xl p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Kategori Aktif', 'Active Categories') }}</span>
+                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-200">
+                                <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $categoryCount }}</p>
                     </div>
-                </dl>
+                </div>
             </div>
         </div>
 
         <!-- Bilah Pencarian & Kontrol Utama Mengambang -->
-        <div class="relative z-20 mx-auto max-w-[1200px] px-4 sm:px-8">
-            <div class="-mt-8 translate-y-2 grid grid-cols-1 gap-2.5 rounded-2xl border border-slate-200/85 bg-white p-2.5 shadow-xl shadow-slate-900/10 lg:grid-cols-[1fr_auto_auto]">
-                <label class="flex min-h-[44px] flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-[#f6f9fc] px-3.5 focus-within:border-[#0069a8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#bae6fd]">
+        <div class="relative z-20 w-full px-4 sm:px-6 lg:px-10 xl:px-12">
+            <div class="-mt-12 grid grid-cols-1 gap-2 rounded-2xl border border-[#0F2747]/12 bg-white p-2.5 shadow-[0_14px_34px_-16px_rgba(15,39,71,0.16)] lg:grid-cols-[1fr_auto_auto]">
+                <label class="flex min-h-[42px] flex-1 items-center gap-2.5 rounded-xl border border-slate-200 bg-[#f6f9fc] px-3 focus-within:border-[#0069a8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#bae6fd]">
                     <svg class="h-4 w-4 shrink-0 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <span class="sr-only">{{ $t('Cari dataset', 'Search datasets') }}</span>
                     <input
@@ -95,18 +114,19 @@
                     </button>
                 </label>
 
-                <div class="sd-segmented" role="group" aria-label="{{ $t('Filter status akses', 'Access filter') }}">
-                    <button type="button" @click="setAccess('all')" :aria-pressed="access === 'all'" :class="access === 'all' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm">{{ $t('Semua', 'All') }}</button>
-                    <button type="button" @click="setAccess('public')" :aria-pressed="access === 'public'" :class="access === 'public' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm">{{ $t('Publik', 'Public') }}</button>
-                    <button type="button" @click="setAccess('private')" :aria-pressed="access === 'private'" :class="access === 'private' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm">Private</button>
+                <div class="grid grid-cols-4 rounded-xl border border-slate-200/90 bg-[#f6f9fc] p-1 sm:inline-flex sm:items-center" role="group" aria-label="{{ $t('Filter status akses', 'Access filter') }}">
+                    <button type="button" @click="setAccess('all')" :aria-pressed="access === 'all'" :class="access === 'all' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[36px] flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors sm:px-3 sm:text-xs">{{ $t('Semua', 'All') }}</button>
+                    <button type="button" @click="setAccess('public')" :aria-pressed="access === 'public'" :class="access === 'public' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[36px] flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors sm:px-3 sm:text-xs">{{ $t('Publik', 'Public') }}</button>
+                    <button type="button" @click="setAccess('terbatas')" :aria-pressed="access === 'terbatas'" :class="access === 'terbatas' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[36px] flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors sm:px-3 sm:text-xs">Terbatas</button>
+                    <button type="button" @click="setAccess('private')" :aria-pressed="access === 'private'" :class="access === 'private' ? 'bg-[#0069a8] text-white' : 'text-slate-700 hover:text-slate-900'" class="min-h-[36px] flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors sm:px-3 sm:text-xs">Private</button>
                 </div>
 
-                <div class="sd-segmented" role="group" aria-label="{{ $t('Mode tampilan', 'View mode') }}">
-                    <button type="button" @click="viewMode = 'cards'" :aria-pressed="viewMode === 'cards'" :class="viewMode === 'cards' ? 'bg-[#182654] text-white' : 'text-slate-700 hover:text-slate-900'" class="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm">
+                <div class="grid grid-cols-2 rounded-xl border border-slate-200/90 bg-[#f6f9fc] p-1 sm:inline-flex sm:items-center" role="group" aria-label="{{ $t('Mode tampilan', 'View mode') }}">
+                    <button type="button" @click="viewMode = 'cards'" :aria-pressed="viewMode === 'cards'" :class="viewMode === 'cards' ? 'bg-[#182654] text-white' : 'text-slate-700 hover:text-slate-900'" class="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors">
                         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                         {{ $t('Kartu', 'Cards') }}
                     </button>
-                    <button type="button" @click="viewMode = 'table'" :aria-pressed="viewMode === 'table'" :class="viewMode === 'table' ? 'bg-[#182654] text-white' : 'text-slate-700 hover:text-slate-900'" class="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm">
+                    <button type="button" @click="viewMode = 'table'" :aria-pressed="viewMode === 'table'" :class="viewMode === 'table' ? 'bg-[#182654] text-white' : 'text-slate-700 hover:text-slate-900'" class="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors">
                         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                         {{ $t('Tabel', 'Table') }}
                     </button>
@@ -115,7 +135,7 @@
         </div>
     </section>
 
-    <div class="mx-auto max-w-[1200px] px-4 pt-10 pb-14 sm:px-8">
+    <div class="w-full px-4 pt-8 pb-12 sm:px-6 lg:px-10 xl:px-12">
         <!-- Permohonan Saya -->
         <template x-if="myRequests.length > 0">
             <div class="sd-panel-flat mb-7 p-4 sm:p-5">
@@ -164,7 +184,7 @@
                     class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors"
                 >
                     <span>{{ $t('Semua', 'All') }}</span>
-                    <span class="font-mono text-[11px] opacity-85" x-text="allDatasets.length"></span>
+                    <span class="font-mono text-[11px] opacity-85" x-text="allDatasets.length + archiveLinks.length"></span>
                 </button>
                 <template x-for="cat in categories" :key="cat.code">
                     <button
@@ -180,9 +200,9 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)]">
             <!-- Sidebar Kategori Lengket (Desktop) -->
-            <aside class="hidden lg:sticky lg:top-24 lg:block lg:self-start">
+            <aside class="hidden lg:sticky lg:top-20 lg:block lg:self-start">
                 <div class="sd-card p-3">
                     <p class="mb-2 px-2.5 pt-1 text-xs font-bold tracking-wider text-[#475569] uppercase">
                         {{ $t('Kategori Data', 'Data Categories') }}
@@ -195,7 +215,7 @@
                             class="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors"
                         >
                             <span>{{ $t('Semua kategori', 'All categories') }}</span>
-                            <span class="rounded-md bg-white px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#475569]" x-text="allDatasets.length"></span>
+                            <span class="rounded-md bg-white px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#475569]" x-text="allDatasets.length + archiveLinks.length"></span>
                         </button>
                         <template x-for="cat in categories" :key="cat.code">
                             <button
@@ -213,6 +233,36 @@
             </aside>
 
             <section class="min-w-0">
+                <!-- Pemilih Sumber: Semua / Dataset Tabel / Arsip Data -->
+                <template x-if="archiveLinks.length > 0">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-white p-2 shadow-xs">
+                        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Pilih sumber data">
+                            <button type="button"
+                                    @click="sourceTab = 'all'; page = 1"
+                                    :class="sourceTab === 'all' ? 'bg-[#182654] text-white' : 'bg-[#f6f9fc] text-slate-700 hover:text-slate-900'"
+                                    class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors">
+                                <span>Semua Data</span>
+                                <span class="rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums" :class="sourceTab === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-600'" x-text="filteredDatasets.length + filteredArchives.length"></span>
+                            </button>
+                            <button type="button"
+                                    @click="sourceTab = 'dataset'; page = 1"
+                                    :class="sourceTab === 'dataset' ? 'bg-[#0069a8] text-white' : 'bg-[#f6f9fc] text-slate-700 hover:text-slate-900'"
+                                    class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors">
+                                <span>Dataset Tabel</span>
+                                <span class="rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums" :class="sourceTab === 'dataset' ? 'bg-white/20 text-white' : 'bg-white text-slate-600'" x-text="filteredDatasets.length"></span>
+                            </button>
+                            <button type="button"
+                                    @click="sourceTab = 'arsip'; page = 1"
+                                    :class="sourceTab === 'arsip' ? 'bg-[#0069a8] text-white' : 'bg-[#f6f9fc] text-slate-700 hover:text-slate-900'"
+                                    class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors">
+                                <span>Arsip Data</span>
+                                <span class="rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums" :class="sourceTab === 'arsip' ? 'bg-white/20 text-white' : 'bg-white text-slate-600'" x-text="filteredArchives.length"></span>
+                            </button>
+                        </div>
+                        <span class="px-2 text-xs font-medium text-[#475569]">Dataset CSV/XLSX &amp; Tautan Arsip Data Prodi</span>
+                    </div>
+                </template>
+
                 <!-- Bilah Filter Lanjutan -->
                 <div class="sd-panel-flat flex flex-wrap items-center gap-2.5 p-3">
                     <select x-model="tahun" @change="page = 1" aria-label="Tahun" class="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none focus:border-[#0069a8] sm:min-h-[40px] sm:flex-none">
@@ -236,14 +286,21 @@
 
                     <span class="mx-1 hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
 
-                    <div class="flex flex-1 items-center gap-2 sm:flex-none">
-                        <span class="shrink-0 text-xs font-bold tracking-wider text-[#475569] uppercase">{{ $t('Kelompok', 'Group') }}</span>
-                        <select x-model="group" @change="page = 1" aria-label="{{ $t('Kelompokkan dataset', 'Group datasets by') }}" class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none focus:border-[#0069a8] sm:min-h-[40px] sm:w-auto">
-                            <option value="kategori">Kategori</option>
-                            <option value="tahun">Tahun</option>
-                            <option value="kategori-tahun">Kategori & tahun</option>
-                            <option value="none">Tanpa kelompok</option>
-                        </select>
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kategori periode">
+                        <button type="button"
+                                @click="setPeriodCategory('all')"
+                                :class="archivePeriod === 'all' ? 'border-[#0069a8] bg-[#0069a8] text-white shadow-xs' : 'border-slate-200 bg-white text-[#0F2747] hover:border-[#0069a8] hover:text-[#0069a8]'"
+                                class="min-h-[38px] rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors">
+                            Semua Periode
+                        </button>
+                        @foreach($archivePeriodCategories as $pKey => $pLabel)
+                            <button type="button"
+                                    @click="setPeriodCategory(@js($pKey))"
+                                    :class="archivePeriod === @js($pKey) ? 'border-[#0069a8] bg-[#0069a8] text-white shadow-xs' : 'border-slate-200 bg-white text-[#0F2747] hover:border-[#0069a8] hover:text-[#0069a8]'"
+                                    class="min-h-[38px] rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors">
+                                {{ $pLabel }}
+                            </button>
+                        @endforeach
                     </div>
 
                     <button type="button" x-show="hasActiveFilters" @click="resetFilters()" class="ml-auto inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-bold text-[#0069a8] transition-colors hover:bg-white hover:text-[#182654]">
@@ -254,8 +311,9 @@
                 <!-- Ringkasan Hasil & Chip Filter Aktif -->
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-sm font-medium text-[#475569]">
-                        <span class="font-extrabold tabular-nums text-slate-900" x-text="filteredDatasets.length"></span>
-                        {{ $t('dataset ditemukan', 'datasets found') }}
+                        <span class="font-extrabold tabular-nums text-slate-900"
+                              x-text="sourceTab === 'arsip' ? filteredArchives.length : (sourceTab === 'dataset' ? filteredDatasets.length : (filteredDatasets.length + filteredArchives.length))"></span>
+                        <span x-text="sourceTab === 'arsip' ? 'arsip data ditemukan' : (sourceTab === 'dataset' ? @js($t('dataset ditemukan', 'datasets found')) : 'data ditemukan')"></span>
                     </p>
 
                     <div x-show="hasActiveFilters" class="flex flex-wrap items-center gap-1.5">
@@ -267,7 +325,7 @@
                         </template>
                         <template x-if="access !== 'all'">
                             <button type="button" @click="setAccess('all')" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#bae6fd] bg-[#f0f9ff] px-2.5 py-1 text-xs font-semibold text-[#0069a8]">
-                                <span x-text="access === 'public' ? 'Publik' : 'Private'"></span>
+                                <span x-text="access === 'public' ? 'Publik' : (access === 'terbatas' ? 'Terbatas' : 'Private')"></span>
                                 <span aria-hidden="true">×</span>
                             </button>
                         </template>
@@ -280,6 +338,12 @@
                         <template x-if="periode !== 'all'">
                             <button type="button" @click="periode = 'all'; page = 1" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#bae6fd] bg-[#f0f9ff] px-2.5 py-1 text-xs font-semibold text-[#0069a8]">
                                 <span x-text="`Semester ${periode}`"></span>
+                                <span aria-hidden="true">×</span>
+                            </button>
+                        </template>
+                        <template x-if="archivePeriod !== 'all'">
+                            <button type="button" @click="setPeriodCategory('all')" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#bae6fd] bg-[#f0f9ff] px-2.5 py-1 text-xs font-semibold text-[#0069a8]">
+                                <span x-text="getPeriodCategoryLabel(archivePeriod)"></span>
                                 <span aria-hidden="true">×</span>
                             </button>
                         </template>
@@ -299,7 +363,7 @@
                 </div>
 
                 <!-- Tampilan Kartu Katalog Modern (Default) -->
-                <div x-show="filteredDatasets.length > 0 && viewMode === 'cards'" class="mt-4">
+                <div x-show="sourceTab !== 'arsip' && filteredDatasets.length > 0 && viewMode === 'cards'" class="mt-4">
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <template x-for="r in tableRows" :key="r._rowKey">
                             <div :class="r._isHeader ? 'md:col-span-2 mt-2 first:mt-0' : 'flex'">
@@ -316,6 +380,14 @@
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div class="flex flex-wrap items-center gap-1.5 text-xs">
                                                 <span class="rounded-md bg-[#f0f9ff] px-2 py-0.5 font-mono font-bold text-[#0069a8]" x-text="r.dataset.id"></span>
+                                                <span class="rounded-md px-2 py-0.5 font-bold"
+                                                      :class="{
+                                                          'bg-[#f0f9ff] text-[#0069a8]': r.dataset.periodCategory === 'tahunan',
+                                                          'bg-[#eef2ff] text-[#4338ca]': r.dataset.periodCategory === 'semester',
+                                                          'bg-[#ecfdf5] text-[#047857]': r.dataset.periodCategory === 'bulanan',
+                                                          'bg-[#fffbeb] text-[#92400e]': r.dataset.periodCategory === 'triwulan'
+                                                      }"
+                                                      x-text="r.dataset.periodCategoryLabel"></span>
                                                 <span class="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700" x-text="r.dataset.format"></span>
                                                 <template x-if="r.dataset.sourceFormCode">
                                                     <span class="rounded-md bg-[#F0F9FF] px-2 py-0.5 font-medium text-[#0069A8]" x-text="`Dari ${r.dataset.sourceFormCode}`" :title="r.dataset.sourceFormTitle || ''"></span>
@@ -405,7 +477,7 @@
                 </div>
 
                 <!-- Tampilan Tabel Katalog (Alternatif Ringkas) -->
-                <div x-show="filteredDatasets.length > 0 && viewMode === 'table'" class="sd-card mt-4 overflow-hidden">
+                <div x-show="sourceTab !== 'arsip' && filteredDatasets.length > 0 && viewMode === 'table'" class="sd-card mt-4 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[760px]">
                             <thead class="border-b border-slate-200/80 bg-[#f6f9fc]">
@@ -442,7 +514,17 @@
 
                                         <template x-if="!r._isHeader">
                                             <td class="px-4 py-3.5 text-sm whitespace-nowrap text-slate-700">
-                                                <span class="font-semibold text-slate-900" x-text="r.dataset.tahun"></span>
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="font-semibold text-slate-900" x-text="r.dataset.tahun"></span>
+                                                    <span class="rounded-md px-2 py-0.5 text-[11px] font-bold"
+                                                          :class="{
+                                                              'bg-[#f0f9ff] text-[#0069a8]': r.dataset.periodCategory === 'tahunan',
+                                                              'bg-[#eef2ff] text-[#4338ca]': r.dataset.periodCategory === 'semester',
+                                                              'bg-[#ecfdf5] text-[#047857]': r.dataset.periodCategory === 'bulanan',
+                                                              'bg-[#fffbeb] text-[#92400e]': r.dataset.periodCategory === 'triwulan'
+                                                          }"
+                                                          x-text="r.dataset.periodCategoryLabel"></span>
+                                                </div>
                                                 <p class="text-xs text-[#475569]" x-text="`Semester ${r.dataset.periode}`"></p>
                                             </td>
                                         </template>
@@ -516,7 +598,7 @@
                 </div>
 
                 <!-- Paginasi Katalog -->
-                <div x-show="filteredDatasets.length > pageSize" class="sd-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-[#475569]">
+                <div x-show="sourceTab !== 'arsip' && filteredDatasets.length > pageSize" class="sd-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-[#475569]">
                     <span>
                         Menampilkan <strong class="tabular-nums text-slate-900" x-text="(page - 1) * pageSize + 1"></strong> - <strong class="tabular-nums text-slate-900" x-text="Math.min(page * pageSize, filteredDatasets.length)"></strong> dari <strong class="tabular-nums text-slate-900" x-text="filteredDatasets.length"></strong> dataset
                     </span>
@@ -532,19 +614,117 @@
                 </div>
 
                 <!-- Status Kosong dengan Aksi Jelas (R-27) -->
-                <div x-show="filteredDatasets.length === 0" class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-[#f6f9fc] px-6 py-14 text-center">
+                <div x-show="sourceTab !== 'arsip' && filteredDatasets.length === 0 && (sourceTab === 'dataset' || filteredArchives.length === 0)" class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-[#f6f9fc] px-6 py-14 text-center">
                     <span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-[#0069a8]">
                         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M2 10h20"/></svg>
                     </span>
-                    <p class="mt-4 text-base font-bold text-slate-900" x-text="allDatasets.length === 0 ? @js($t('Belum ada dataset yang diterbitkan', 'No published datasets yet')) : @js($t('Tidak ada dataset yang cocok dengan filter ini', 'No datasets match the current filters'))"></p>
-                    <p class="mt-1 text-sm text-[#475569]" x-text="allDatasets.length === 0 ? @js($t('Dataset akan muncul di sini setelah instrumen formulir diisi dan lolos fase Pre-processing oleh Wali Data.', 'Datasets appear here once form submissions pass Wali Data pre-processing and are published.')) : @js($t('Ubah kata kunci pencarian atau reset seluruh filter untuk melihat semua koleksi dataset prodi.', 'Change your search query or reset filters to browse all study program datasets.'))"></p>
+                    <p class="mt-4 text-base font-bold text-slate-900" x-text="(allDatasets.length === 0 && archiveLinks.length === 0) ? @js($t('Belum ada dataset yang diterbitkan', 'No published datasets yet')) : @js($t('Tidak ada dataset yang cocok dengan filter ini', 'No datasets match the current filters'))"></p>
+                    <p class="mt-1 text-sm text-[#475569]" x-text="(allDatasets.length === 0 && archiveLinks.length === 0) ? @js($t('Dataset akan muncul di sini setelah instrumen formulir diisi dan lolos fase Pre-processing oleh Wali Data.', 'Datasets appear here once form submissions pass Wali Data pre-processing and are published.')) : @js($t('Ubah kata kunci pencarian atau reset seluruh filter untuk melihat semua koleksi dataset prodi.', 'Change your search query or reset filters to browse all study program datasets.'))"></p>
                     <div class="mt-5 flex flex-wrap justify-center gap-2.5">
-                        <button type="button" x-show="allDatasets.length > 0" @click="resetFilters()" class="sd-btn-primary min-h-[44px] px-5 py-2.5 text-sm">
+                        <button type="button" x-show="allDatasets.length > 0 || archiveLinks.length > 0" @click="resetFilters()" class="sd-btn-primary min-h-[44px] px-5 py-2.5 text-sm">
                             {{ $t('Reset semua filter', 'Reset all filters') }}
                         </button>
-                        <a href="{{ route('pengisian-data') }}" x-show="allDatasets.length === 0" class="sd-btn-primary inline-flex min-h-[44px] items-center px-5 py-2.5 text-sm">
+                        <a href="{{ route('pengisian-data') }}" x-show="allDatasets.length === 0 && archiveLinks.length === 0" class="sd-btn-primary inline-flex min-h-[44px] items-center px-5 py-2.5 text-sm">
                             {{ $t('Buka Portal Pengisian Data', 'Open Data Collection Portal') }}
                         </a>
+                    </div>
+                </div>
+
+                <!-- Bagian Arsip Data (Tautan Eksternal dari Wali Data) -->
+                <div x-show="sourceTab !== 'dataset' && archiveLinks.length > 0"
+                     :class="sourceTab === 'all' && filteredDatasets.length > 0 ? 'mt-8 border-t border-slate-200 pt-7' : 'mt-5'">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-lg font-extrabold tracking-tight text-[#182654]">Arsip Data</h2>
+                                <span class="rounded-md bg-[#f0f9ff] px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-[#0069a8]" x-text="`${filteredArchives.length} tautan`"></span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-[#475569]">Kumpulan tautan data berkala (Tahunan, Setiap Semester, Bulanan, Triwulan) yang dikelola Wali Data.</p>
+                        </div>
+                    </div>
+
+                    <div x-show="filteredArchives.length > 0" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <template x-for="item in filteredArchives" :key="item.id">
+                            <article class="sd-card sd-card-hover flex w-full flex-col p-5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                        <span class="rounded-md bg-[#f0f9ff] px-2 py-0.5 font-mono font-bold text-[#0069a8]" x-text="item.id"></span>
+                                        <span class="rounded-md px-2 py-0.5 font-bold"
+                                              :class="{
+                                                  'bg-[#f0f9ff] text-[#0069a8]': item.periodCategory === 'tahunan',
+                                                  'bg-[#eef2ff] text-[#4338ca]': item.periodCategory === 'semester',
+                                                  'bg-[#ecfdf5] text-[#047857]': item.periodCategory === 'bulanan',
+                                                  'bg-[#fffbeb] text-[#92400e]': item.periodCategory === 'triwulan'
+                                              }"
+                                              x-text="item.periodCategoryLabel"></span>
+                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700" x-text="item.platform"></span>
+                                    </div>
+
+                                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                                          :class="{
+                                              'bg-[#ecfdf5] text-[#047857]': item.access === 'publik',
+                                              'bg-[#fffbeb] text-[#92400e]': item.access === 'terbatas',
+                                              'bg-[#fef2f2] text-[#b91c1c]': item.access === 'private'
+                                          }"
+                                          x-text="item.accessLabel"></span>
+                                </div>
+
+                                <h3 class="mt-3 text-[17px] leading-snug font-extrabold tracking-tight text-slate-900" x-text="item.title"></h3>
+                                <p x-show="item.desc" class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#475569]" x-text="item.desc"></p>
+                                <p x-show="item.accessNote" class="mt-2 rounded-lg bg-[#f8fafc] px-2.5 py-1.5 text-xs font-medium text-[#475569]" x-text="`Keterangan akses: ${item.accessNote}`"></p>
+
+                                <div class="mt-auto pt-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
+                                        <p class="text-xs font-medium tabular-nums text-[#475569]">
+                                            <span class="font-bold text-slate-800" x-text="item.labelPeriode && item.labelPeriode !== `Tahun ${item.tahun}` ? `${item.labelPeriode} · ${item.tahun}` : `Tahun ${item.tahun}`"></span>
+                                            ·
+                                            <span x-text="item.kategoriName"></span>
+                                        </p>
+
+                                        <template x-if="item.accessible && item.openUrl">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <a :href="item.openUrl"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#0069a8] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#182654]">
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                                    Buka Tautan
+                                                </a>
+                                                <button type="button"
+                                                        x-show="item.rawUrl"
+                                                        @click="copyArchiveUrl(item.rawUrl)"
+                                                        class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#0069a8] hover:text-[#0069a8]">
+                                                    Salin Link
+                                                </button>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="!item.accessible && item.access === 'terbatas'">
+                                            <a href="{{ route('login') }}"
+                                               class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-[#fffbeb] px-3.5 py-1.5 text-xs font-bold text-[#92400e] transition-colors hover:bg-amber-100">
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                                Masuk untuk Akses
+                                            </a>
+                                        </template>
+
+                                        <template x-if="!item.accessible && item.access === 'private'">
+                                            <span class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-200 bg-[#fef2f2] px-3 py-1.5 text-xs font-bold text-[#b91c1c]">
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                                Khusus Wali Data &amp; Admin
+                                            </span>
+                                        </template>
+                                    </div>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                    <div x-show="filteredArchives.length === 0" class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-[#f6f9fc] px-6 py-10 text-center">
+                        <p class="text-sm font-bold text-slate-900">Tidak ada Arsip Data yang cocok dengan filter ini</p>
+                        <p class="mt-1 text-xs text-[#475569]">Ubah filter periode, tingkat akses, tahun, atau kata kunci pencarian.</p>
+                        <button type="button" @click="resetFilters()" class="sd-btn-primary mt-4 min-h-[40px] px-4 py-2 text-xs">
+                            Reset semua filter
+                        </button>
                     </div>
                 </div>
             </section>
@@ -848,14 +1028,19 @@
 function datasetManager() {
     return {
         allDatasets: @json($allDatasets),
+        archiveLinks: @json($archiveLinks ?? []),
+        periodCategories: @json($archivePeriodCategories),
         categories: @json($categories),
         years: @json($years),
         myRequests: @json($myRequests),
+        isAuthenticated: @json($isAuthenticated ?? false),
 
         kategori: @json($kategori),
         access: @json($access),
         tahun: @json($tahun),
         periode: @json($periode),
+        archivePeriod: @json($archivePeriod ?? 'all'),
+        sourceTab: @json($sourceTab ?? 'all'),
         format: @json($format),
         group: @json($group),
         q: @json($q),
@@ -897,6 +1082,7 @@ function datasetManager() {
                 this.access !== 'all' ||
                 this.tahun !== 'all' ||
                 this.periode !== 'all' ||
+                this.archivePeriod !== 'all' ||
                 this.format !== 'all' ||
                 this.q.trim() !== ''
             );
@@ -912,15 +1098,32 @@ function datasetManager() {
             this.page = 1;
         },
 
+        setPeriodCategory(val) {
+            this.archivePeriod = val;
+            this.page = 1;
+        },
+
+        getPeriodCategoryLabel(key) {
+            return this.periodCategories[key] || key;
+        },
+
         resetFilters() {
             this.kategori = 'all';
             this.access = 'all';
             this.tahun = 'all';
             this.periode = 'all';
+            this.archivePeriod = 'all';
             this.format = 'all';
-            this.group = 'kategori';
+            this.group = 'none';
             this.q = '';
             this.page = 1;
+        },
+
+        copyArchiveUrl(url) {
+            if (!url) return;
+            navigator.clipboard?.writeText(url).then(() => {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Tautan arsip data disalin ke clipboard.', tone: 'info' } }));
+            });
         },
 
         getCategoryName(code) {
@@ -962,10 +1165,32 @@ function datasetManager() {
                 const matchAcc = this.access === 'all' || d.access === this.access;
                 const matchYr = this.tahun === 'all' || String(d.tahun) === this.tahun;
                 const matchPer = this.periode === 'all' || d.periode === this.periode;
+                const matchPeriodCat = this.archivePeriod === 'all' || d.periodCategory === this.archivePeriod;
                 const matchFmt = this.format === 'all' || d.format === this.format;
-                const matchKw = !kw || `${d.id} ${d.title} ${d.desc} ${this.getCategoryName(d.kategori)} ${d.cols.join(' ')}`.toLowerCase().includes(kw);
+                const matchKw = !kw || `${d.id} ${d.title} ${d.desc} ${d.periodCategoryLabel} ${this.getCategoryName(d.kategori)} ${d.cols.join(' ')}`.toLowerCase().includes(kw);
 
-                return matchCat && matchAcc && matchYr && matchPer && matchFmt && matchKw;
+                return matchCat && matchAcc && matchYr && matchPer && matchPeriodCat && matchFmt && matchKw;
+            });
+        },
+
+        get filteredArchives() {
+            const kw = this.q.trim().toLowerCase();
+            return this.archiveLinks.filter((a) => {
+                const matchCat = this.kategori === 'all' || a.kategori === this.kategori;
+                const matchAcc =
+                    this.access === 'all' ||
+                    (this.access === 'public' && a.access === 'publik') ||
+                    (this.access === 'terbatas' && a.access === 'terbatas') ||
+                    (this.access === 'private' && a.access === 'private');
+                const matchYr = this.tahun === 'all' || String(a.tahun) === this.tahun;
+                const matchPeriod = this.archivePeriod === 'all' || a.periodCategory === this.archivePeriod;
+                const matchKw =
+                    !kw ||
+                    `${a.id} ${a.title} ${a.desc} ${a.kategoriName} ${a.periodCategoryLabel} ${a.labelPeriode} ${a.platform} ${a.accessLabel}`
+                        .toLowerCase()
+                        .includes(kw);
+
+                return matchCat && matchAcc && matchYr && matchPeriod && matchKw;
             });
         },
 

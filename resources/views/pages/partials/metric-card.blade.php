@@ -79,7 +79,7 @@
                             </span>
                         </div>
                         <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                            <div class="h-full rounded-full" style="width: {{ $barW }}%; background: {{ $color }}"></div>
+                            <div class="h-full rounded-full transition-all duration-500 ease-out" style="width: {{ $barW }}%; background: {{ $color }}"></div>
                         </div>
                     </li>
                 @endforeach
@@ -105,8 +105,9 @@
 
                 <button type="button"
                         onclick='openMetricDetail(@json($m))'
-                        class="ml-auto inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-[#f6f9fc] px-4 py-2 text-sm font-bold text-[#0069a8] transition-colors hover:border-[#0069a8] hover:bg-[#f0f9ff]">
-                    Lihat rincian agregat
+                        class="ml-auto inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-[#f8fafc] px-4 py-1.5 text-xs font-bold text-[#0069a8] transition-all hover:border-[#0069a8] hover:bg-[#f0f9ff] active:scale-[0.98]">
+                    <span>Lihat rincian agregat</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -197,8 +198,9 @@
 
                 <button type="button"
                         onclick='openMetricDetail(@json($m))'
-                        class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-200 bg-[#f6f9fc] px-4 py-2.5 text-sm font-bold text-[#0069a8] transition-colors hover:border-[#0069a8] hover:bg-[#f0f9ff]">
-                    Lihat rincian agregat
+                        class="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-[#f8fafc] px-4 py-2 text-xs font-bold text-[#0069a8] transition-all hover:border-[#0069a8] hover:bg-[#f0f9ff] active:scale-[0.98]">
+                    <span>Lihat rincian agregat</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -288,8 +290,9 @@
 
             <button type="button"
                     onclick='openMetricDetail(@json($m))'
-                    class="min-h-[44px] w-full rounded-xl border border-slate-200 bg-[#f6f9fc] py-2 text-sm font-bold text-[#0069a8] transition-colors hover:border-[#0069a8] hover:bg-[#f0f9ff]">
-                Lihat rincian agregat
+                    class="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-[#f8fafc] py-2 text-xs font-bold text-[#0069a8] transition-all hover:border-[#0069a8] hover:bg-[#f0f9ff] active:scale-[0.98]">
+                <span>Lihat rincian agregat</span>
+                <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
             </button>
         </div>
     </article>

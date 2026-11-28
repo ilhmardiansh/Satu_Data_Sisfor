@@ -46,6 +46,10 @@ class DashboardController extends Controller
             $numericMap = ChartPaletteService::numericColumns($cols, $rows);
             unset($numericMap[$viz->label_col]);
 
+            $metricOptions = ($viz->value_col < 0 || empty($numericMap))
+                ? ([-1 => 'Jumlah Data (Frekuensi)'] + $numericMap)
+                : $numericMap;
+
             $years[] = $dataset->tahun;
             if ($dataset->category) {
                 $usedCategoryCodes[] = $dataset->category->code;
@@ -64,12 +68,16 @@ class DashboardController extends Controller
                 'kategoriName' => $dataset->category?->nama_kategori ?? '',
                 'labelCol' => $viz->label_col,
                 'valueCol' => $viz->value_col,
+                'aggregation' => $viz->aggregation,
+                'excludeNa' => $viz->exclude_na,
+                'metricLabel' => $viz->metricLabel(),
                 'kind' => $viz->tipe_grafik,
                 'color' => $viz->color,
                 'palette' => ChartPaletteService::palette($viz->color),
                 'cols' => $cols,
                 'rows' => $rows,
                 'numericCols' => $numericMap,
+                'metricOptions' => $metricOptions,
             ];
         }
 

@@ -14,6 +14,7 @@
         'categoryId' => old('category_id', ''),
         'tahun' => old('tahun', ''),
         'periode' => old('periode', ''),
+        'kategoriPeriode' => old('kategori_periode', ''),
         'format' => old('format', ''),
         'access' => old('access', ''),
         'publishStatus' => old('publish_status', ''),
@@ -137,7 +138,7 @@
               method="POST"
               @submit="submitBuilder($event)"
               novalidate
-              class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
+              class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
             @csrf
             <input type="hidden" name="mode" :value="b.mode">
             <input type="hidden" name="access" :value="b.access">
@@ -393,6 +394,21 @@
                         </label>
                     </div>
 
+                    <div>
+                        <span class="mb-1.5 block text-sm font-semibold text-slate-800">Kategori Periode</span>
+                        <input type="hidden" name="kategori_periode" :value="b.kategoriPeriode">
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            @foreach($periodCategories as $pKey => $pLabel)
+                                <button type="button"
+                                        @click="b.kategoriPeriode = @js($pKey)"
+                                        :class="b.kategoriPeriode === @js($pKey) ? 'border-[#0069A8] bg-[#F0F9FF] text-[#0069A8] ring-2 ring-[#0069A8]/15' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'"
+                                        class="min-h-[42px] rounded-xl border px-3 py-2 text-xs font-bold transition">
+                                    {{ $pLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
                         <div>
                             <span class="mb-1.5 block text-sm font-semibold text-slate-800">Status publikasi</span>
@@ -492,6 +508,7 @@ function datasetCreateManager(readyForms, preselectedCode, oldFormId, oldState) 
             categoryId: '',
             tahun: @js((string) date('Y')),
             periode: 'Ganjil',
+            kategoriPeriode: 'semester',
             access: 'private',
             publishStatus: 'terpublikasi',
             format: 'XLSX',
@@ -517,6 +534,7 @@ function datasetCreateManager(readyForms, preselectedCode, oldFormId, oldState) 
                 if (oldState.categoryId) this.b.categoryId = String(oldState.categoryId);
                 if (oldState.tahun) this.b.tahun = String(oldState.tahun);
                 if (oldState.periode) this.b.periode = oldState.periode;
+                if (oldState.kategoriPeriode) this.b.kategoriPeriode = oldState.kategoriPeriode;
                 if (oldState.format) this.b.format = oldState.format;
                 if (oldState.access) this.b.access = oldState.access;
                 if (oldState.publishStatus) this.b.publishStatus = oldState.publishStatus;

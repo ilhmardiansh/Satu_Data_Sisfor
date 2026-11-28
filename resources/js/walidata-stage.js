@@ -402,12 +402,12 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
     const preprocEmissiveHex = preprocNeedsWork ? 0x78350f : (preprocHealthy ? 0x065f46 : 0x075985);
     const preprocStatusText = preprocNeedsWork ? 'ANTREAN' : (preprocHealthy ? 'TERVALIDASI' : 'SIAP');
 
-    scene.fog = new THREE.FogExp2(0x0b1536, 0.028);
+    scene.fog = new THREE.FogExp2(0x0b1536, 0.02);
 
     // Lighting rig
-    const ambientLight = new THREE.AmbientLight(0x93c5fd, 0.72);
-    const hemiLight = new THREE.HemisphereLight(0x74d4ff, 0x09122c, 1.0);
-    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.2);
+    const ambientLight = new THREE.AmbientLight(0x93c5fd, 0.78);
+    const hemiLight = new THREE.HemisphereLight(0x74d4ff, 0x09122c, 1.05);
+    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.25);
     keyLight.position.set(6, 11, 8);
     const rimLight = new THREE.DirectionalLight(0x0069a8, 1.15);
     rimLight.position.set(-7, 5, -6);
@@ -416,8 +416,8 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
     scene.add(ambientLight, hemiLight, keyLight, rimLight, focusLight);
 
     // OrbitControls (zoom disabled so page scrolling never gets hijacked)
-    camera.position.set(0, 3.6, 11.2);
-    const defaultTarget = new THREE.Vector3(0, 0.36, 0);
+    const defaultTarget = new THREE.Vector3(0, 0.32, 0.08);
+    camera.position.set(0, 1.85, 5.6);
     camera.lookAt(defaultTarget);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -426,17 +426,16 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.enableZoom = false;
-    controls.minPolarAngle = Math.PI * 0.2;
-    controls.maxPolarAngle = Math.PI * 0.47;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.32;
+    controls.minPolarAngle = Math.PI * 0.22;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.autoRotate = false;
 
     let userInteracted = false;
     let lockedFocusKey = 'overview';
 
     const onControlStart = () => {
         userInteracted = true;
-        controls.autoRotate = false;
+        cameraTweenActive = false;
         window.dispatchEvent(new CustomEvent('wd:stage-interacted'));
     };
     controls.addEventListener('start', onControlStart);
@@ -915,9 +914,9 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustSpeeds = new Float32Array(DUST_COUNT);
     for (let i = 0; i < DUST_COUNT; i++) {
-        dustPos[i * 3] = (Math.random() - 0.5) * 13;
+        dustPos[i * 3] = (Math.random() - 0.5) * 18;
         dustPos[i * 3 + 1] = Math.random() * 4.4 - 0.5;
-        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 7.5;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 8.5;
         dustSpeeds[i] = 0.05 + Math.random() * 0.12;
     }
     const dustGeo = new THREE.BufferGeometry();
@@ -941,34 +940,37 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
     const colorClean = new THREE.Color(0x10b981);
     const colorCyan = new THREE.Color(0x74d4ff);
     const tempColor = new THREE.Color();
-    const desiredCamPos = new THREE.Vector3(0, 3.6, 11.2);
-    const desiredTarget = new THREE.Vector3(0, 0.36, 0);
+    const desiredCamPos = new THREE.Vector3(0, 1.85, 5.6);
+    const desiredTarget = new THREE.Vector3(0, 0.32, 0.08);
+    const overviewBaseCam = new THREE.Vector3(0, 1.85, 5.6);
     const focusLightTarget = new THREE.Vector3(0, 2.4, -0.72);
     let cameraTweenActive = false;
 
     const computeOverviewCam = (aspect) => {
+        const safeAspect = Math.max(aspect || 1.6, 0.75);
         const tan = Math.tan((camera.fov * Math.PI) / 360);
-        const halfW = 4.95;
-        const halfH = 1.95;
-        const zByWidth = halfW / (0.86 * tan * Math.max(aspect, 0.65));
-        const zByHeight = halfH / (0.78 * tan);
-        const zDist = Math.max(9.8, zByWidth, zByHeight);
-        return { x: 0, y: Math.max(3.35, zDist * 0.31), z: zDist };
+        // Framing rapat & pas terhadap 5 stage (x: -4.65..+4.65, y: -0.64..+1.55, z depan: +0.85)
+        const halfW = 4.65;
+        const halfH = 1.26;
+        const zByWidth = halfW / (0.88 * tan * safeAspect) + 0.78;
+        const zByHeight = halfH / (0.76 * tan) + 0.52;
+        const zDist = Math.max(5.2, zByWidth, zByHeight);
+        return { x: 0, y: Math.max(1.72, 0.32 + zDist * 0.27), z: zDist };
     };
 
     const focusOnStage = (stageKey) => {
         lockedFocusKey = stageKey || 'overview';
         if (lockedFocusKey === 'overview') {
+            userInteracted = false;
             const ov = computeOverviewCam(camera.aspect || 1.6);
-            desiredTarget.set(0, 0.36, 0);
+            overviewBaseCam.set(ov.x, ov.y, ov.z);
+            desiredTarget.copy(defaultTarget);
             desiredCamPos.set(ov.x, ov.y, ov.z);
-            controls.autoRotate = !userInteracted;
         } else {
             const node = stageNodes.find((n) => n.key === lockedFocusKey);
             if (node) {
-                desiredTarget.set(node.group.position.x * 0.88, 0.42, node.group.position.z * 0.85);
-                desiredCamPos.set(node.group.position.x * 0.86, 1.98, node.group.position.z + 4.15);
-                controls.autoRotate = false;
+                desiredTarget.set(node.group.position.x * 0.9, 0.38, node.group.position.z * 0.85);
+                desiredCamPos.set(node.group.position.x * 0.88, 1.62, node.group.position.z + 3.55);
             }
         }
         cameraTweenActive = true;
@@ -1046,8 +1048,9 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
 
     return {
         resize(aspect) {
+            const ov = computeOverviewCam(aspect);
+            overviewBaseCam.set(ov.x, ov.y, ov.z);
             if (lockedFocusKey === 'overview') {
-                const ov = computeOverviewCam(aspect);
                 desiredCamPos.set(ov.x, ov.y, ov.z);
                 if (!userInteracted) {
                     camera.position.set(ov.x, ov.y, ov.z);
@@ -1070,12 +1073,20 @@ function buildPipelineObservatory(el, scene, camera, renderer, disposables) {
             }
 
             if (cameraTweenActive) {
-                const lerpRate = reducedMotion ? 1 : Math.min(1, dt * 4.0);
+                const lerpRate = reducedMotion ? 1 : Math.min(1, dt * 4.2);
                 controls.target.lerp(desiredTarget, lerpRate);
                 camera.position.lerp(desiredCamPos, lerpRate);
                 if (camera.position.distanceTo(desiredCamPos) < 0.04 && controls.target.distanceTo(desiredTarget) < 0.04) {
                     cameraTweenActive = false;
                 }
+            } else if (lockedFocusKey === 'overview' && !userInteracted && !reducedMotion) {
+                // Parallax halus agar 5 fase selalu menghadap depan & memenuhi kotak dengan pas
+                const swayX = Math.sin(elapsed * 0.28) * 0.65;
+                const swayY = Math.cos(elapsed * 0.22) * 0.1;
+                camera.position.x += (overviewBaseCam.x + swayX - camera.position.x) * Math.min(1, dt * 2.5);
+                camera.position.y += (overviewBaseCam.y + swayY - camera.position.y) * Math.min(1, dt * 2.5);
+                camera.position.z += (overviewBaseCam.z - camera.position.z) * Math.min(1, dt * 2.5);
+                controls.target.lerp(defaultTarget, Math.min(1, dt * 2.5));
             }
 
             // Telemetry scan ring pulse
@@ -1496,7 +1507,7 @@ export function mountWaliDataScene(el, variant = 'walidata-header') {
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 80);
+    const camera = new THREE.PerspectiveCamera(variant === 'walidata-pipeline' ? 38 : 44, 1, 0.1, 80);
     const disposables = [];
 
     const controller =
@@ -1506,7 +1517,6 @@ export function mountWaliDataScene(el, variant = 'walidata-header') {
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = mq.matches;
-    let userPaused = window.__sdMotionPaused === true;
     let visible = true;
     let running = false;
 
@@ -1528,7 +1538,7 @@ export function mountWaliDataScene(el, variant = 'walidata-header') {
     };
 
     const syncLoopState = () => {
-        const shouldRun = !reducedMotion && !userPaused && visible && !document.hidden;
+        const shouldRun = !reducedMotion && visible && !document.hidden;
         if (shouldRun && !running) {
             clock.getDelta();
             running = true;
@@ -1545,12 +1555,6 @@ export function mountWaliDataScene(el, variant = 'walidata-header') {
         syncLoopState();
     };
     mq.addEventListener('change', onReducedChange);
-
-    const onMotionToggle = (e) => {
-        userPaused = Boolean(e?.detail?.paused ?? window.__sdMotionPaused);
-        syncLoopState();
-    };
-    window.addEventListener('sd:motion-toggle', onMotionToggle);
 
     const onVisibility = () => syncLoopState();
     document.addEventListener('visibilitychange', onVisibility);
@@ -1592,7 +1596,6 @@ export function mountWaliDataScene(el, variant = 'walidata-header') {
         sizeObserver.disconnect();
         viewObserver.disconnect();
         mq.removeEventListener('change', onReducedChange);
-        window.removeEventListener('sd:motion-toggle', onMotionToggle);
         window.removeEventListener('wd:camera-focus', onInteractiveCommand);
         document.removeEventListener('visibilitychange', onVisibility);
         controller.dispose?.();

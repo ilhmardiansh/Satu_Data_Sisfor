@@ -34,6 +34,22 @@ class DataQualityService
     ];
 
     /**
+     * Canonical markers representing structural Not-Applicable values on skipped form branches.
+     *
+     * @var array<int, string>
+     */
+    public const NA_MARKERS = [
+        'tidak berlaku (n/a)',
+        'n/a',
+        'tidak berlaku',
+    ];
+
+    public function isNotApplicableMarker(string $value): bool
+    {
+        return in_array(mb_strtolower(trim($value)), self::NA_MARKERS, true);
+    }
+
+    /**
      * Resolve allowed lowercase file extensions for a file-upload field, or null when unrestricted.
      *
      * @param  array<string, mixed>  $field
@@ -522,7 +538,12 @@ class DataQualityService
      */
     public function inspectSubmissions(DataForm $form, Collection $submissions): array
     {
-        $fields = $form->fields ?? [];
+        $droppedSet = array_flip($form->droppedColumns());
+        $flaggedSet = array_flip($form->flaggedMissingColumns());
+        $fields = array_values(array_filter(
+            $form->fields ?? [],
+            fn (array $f): bool => ! isset($droppedSet[(string) ($f['id'] ?? '')])
+        ));
         $groups = [];
 
         foreach ($submissions as $sub) {
@@ -569,7 +590,11 @@ class DataQualityService
                 $label = (string) ($field['label'] ?? $fid);
                 $val = (string) ($values[$fid] ?? '');
 
-                if (! isset($activeFieldIds[$fid]) && trim($val) === '') {
+                if (! isset($activeFieldIds[$fid]) && (trim($val) === '' || $this->isNotApplicableMarker($val))) {
+                    continue;
+                }
+
+                if (isset($flaggedSet[$fid]) && trim($val) === '') {
                     continue;
                 }
 

@@ -104,6 +104,14 @@ class SatuDataTest extends TestCase
 
     public function test_authentication_and_30_minute_idle_timeout(): void
     {
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('aria-label="Menu utama"', false)
+            ->assertSee('data-scene="login-actors"', false)
+            ->assertSee('name="nim"', false)
+            ->assertSee('name="password"', false)
+            ->assertSee('Kembali ke beranda', false);
+
         $this->from('/login')->post(route('login.post'), [
             'nim' => 'admin',
             'password' => 'wrongpass',
@@ -2100,7 +2108,7 @@ class SatuDataTest extends TestCase
         $this->actingAs($wali)->get(route('panel.ringkasan'))
             ->assertStatus(200)
             ->assertSee('data-scene="ambient"', false)
-            ->assertSee('data-motion-toggle', false)
+            ->assertDontSee('data-motion-toggle', false)
             ->assertSee('data-scene="walidata-pipeline"', false)
             ->assertDontSee('font-mono', false)
             ->assertDontSee('Lompat cepat modul', false);
@@ -2192,6 +2200,23 @@ class SatuDataTest extends TestCase
 
         // 6. Full-page Dataset Detail (show) & Edit (ubah) replace popup modals cleanly
         $createdDataset = Dataset::query()->where('judul', 'Dataset Rekognisi Halaman Penuh 2026')->firstOrFail();
+        $this->assertSame('semester', $createdDataset->kategori_periode);
+
+        $this->get(route('beranda'))
+            ->assertStatus(200)
+            ->assertDontSee('class="ac-packs"', false)
+            ->assertDontSee('scrollPct', false);
+
+        $this->get(route('dataset'))
+            ->assertStatus(200)
+            ->assertSee('Semua Periode', false)
+            ->assertSee('Tahunan', false)
+            ->assertSee('Setiap Semester', false)
+            ->assertSee('Bulanan', false)
+            ->assertSee('Triwulan', false)
+            ->assertSee('"periodCategory":"semester"', false)
+            ->assertSee('"periodCategoryLabel":"Setiap Semester"', false)
+            ->assertDontSee('Kelompokkan dataset', false);
 
         $this->actingAs($wali)->get(route('panel.dataset'))
             ->assertStatus(200)
@@ -2233,6 +2258,7 @@ class SatuDataTest extends TestCase
             'category_id' => $category->id,
             'tahun' => '2026',
             'periode' => 'Genap',
+            'kategori_periode' => 'tahunan',
             'access' => 'private',
             'publish_status' => 'draft',
             'format' => 'XLSX',
@@ -2247,6 +2273,7 @@ class SatuDataTest extends TestCase
         $createdDataset->refresh();
         $this->assertSame('Rekap Rekognisi Diperbarui 2026', $createdDataset->judul);
         $this->assertSame('Genap', $createdDataset->periode);
+        $this->assertSame('tahunan', $createdDataset->kategori_periode);
         $this->assertSame('private', $createdDataset->tipe_akses);
         $this->assertSame('draft', $createdDataset->status_publikasi);
         $this->assertSame(['Skala', 'Jumlah'], $createdDataset->kolom);
@@ -2263,6 +2290,7 @@ class SatuDataTest extends TestCase
             'category_id' => $category->id,
             'tahun' => '2026',
             'periode' => 'Genap',
+            'kategori_periode' => 'triwulan',
             'access' => 'private',
             'publish_status' => 'draft',
             'format' => 'XLSX',
@@ -2277,6 +2305,7 @@ class SatuDataTest extends TestCase
 
         $createdDataset->refresh();
         $this->assertSame('rinci', $createdDataset->konfigurasi_sumber['mode'] ?? null);
+        $this->assertSame('triwulan', $createdDataset->kategori_periode);
         $this->assertSame(['Peserta', 'Nama Kegiatan', 'Skala'], $createdDataset->kolom);
         $this->assertCount(1, $createdDataset->baris);
         $this->assertSame('Lomba UI/UX', $createdDataset->baris[0][1] ?? null);
@@ -2527,5 +2556,592 @@ class SatuDataTest extends TestCase
             ->assertSee('Pilih Bentuk Diagram', false)
             ->assertSee('openVizDetail', false)
             ->assertSee($viz->judul, false);
+    }
+
+    public function test_branched_structural_missing_eda_winsorization_replace_and_transformation_export(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $mhs1 = User::query()->where('nim', '1462200031')->firstOrFail();
+        $mhs2 = User::query()->where('nim', '1462300012')->firstOrFail();
+        $category = Category::query()->firstOrFail();
+
+        $form = DataForm::create([
+            'code' => 'F-BR-EDA-01',
+            'id_kategori' => $category->id,
+            'judul' => 'Pendataan Magang & Skripsi Cabang',
+            'deskripsi' => 'Uji structural missing N/A, EDA, replace-value, winsorization, dan ekspor transformasi',
+            'tahun' => 2026,
+            'periode' => 'Ganjil',
+            'target' => 'Mahasiswa',
+            'tanggal_waktu' => now()->subDay(),
+            'status_aktif' => false,
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        $form->syncFields([
+            ['id' => 'sec_awal', 'label' => 'Bagian 1: Jalur', 'type' => 'section', 'required' => false, 'config' => ['after_action' => 'next']],
+            [
+                'id' => 'jalur',
+                'label' => 'Jalur Kegiatan',
+                'type' => 'radio',
+                'required' => true,
+                'options' => ['Magang Industri', 'Penelitian Skripsi'],
+                'config' => [
+                    'use_branching' => true,
+                    'branching' => [
+                        'Magang Industri' => 'sec_magang',
+                        'Penelitian Skripsi' => 'sec_skripsi',
+                    ],
+                ],
+            ],
+            ['id' => 'sec_magang', 'label' => 'Bagian 2: Magang', 'type' => 'section', 'required' => false, 'config' => ['after_action' => 'submit']],
+            ['id' => 'mitra', 'label' => 'Kota Mitra', 'type' => 'text', 'required' => true],
+            ['id' => 'durasi', 'label' => 'Durasi (Bulan)', 'type' => 'number', 'required' => true],
+            ['id' => 'sec_skripsi', 'label' => 'Bagian 3: Skripsi', 'type' => 'section', 'required' => false, 'config' => ['after_action' => 'submit']],
+            ['id' => 'topik_skripsi', 'label' => 'Topik Skripsi', 'type' => 'text', 'required' => true],
+        ]);
+
+        $rows = [
+            [$mhs1->id, ['jalur' => 'Magang Industri', 'mitra' => 'Sby', 'durasi' => '4', 'topik_skripsi' => '']],
+            [$mhs2->id, ['jalur' => 'Magang Industri', 'mitra' => 'Surabaya', 'durasi' => '4', 'topik_skripsi' => '']],
+            [$mhs1->id, ['jalur' => 'Magang Industri', 'mitra' => 'Jakarta', 'durasi' => '6', 'topik_skripsi' => '']],
+            [$mhs2->id, ['jalur' => 'Magang Industri', 'mitra' => 'Bandung', 'durasi' => '120', 'topik_skripsi' => '']],
+            [$mhs1->id, ['jalur' => 'Penelitian Skripsi', 'mitra' => '', 'durasi' => '', 'topik_skripsi' => 'IndoBERT Sentimen']],
+            [$mhs2->id, ['jalur' => 'Penelitian Skripsi', 'mitra' => '', 'durasi' => '', 'topik_skripsi' => 'Dashboard BI']],
+        ];
+
+        foreach ($rows as $idx => [$uid, $vals]) {
+            $sub = FormSubmission::create([
+                'code' => 'S-BR-'.($idx + 1),
+                'id_formulir' => $form->id,
+                'diisi_oleh' => $uid,
+                'waktu_pengisian' => now()->subMinutes(60 - $idx * 5),
+                'status_validasi' => 'mentah',
+                'sumber_input' => 'formulir',
+            ]);
+            $sub->syncValues($form, $vals, null, null, false);
+        }
+
+        $quality = app(\App\Services\DataQualityService::class);
+        $preprocessing = app(\App\Services\DataPreprocessingService::class);
+        $subs = $form->submissions()->with(['user', 'dataIsian.kolomFormulir'])->get();
+        $issues = $quality->inspectSubmissions($form, $subs);
+        $profile = $preprocessing->profileForm($form, $subs, $issues);
+
+        $colsById = collect($profile['columns'])->keyBy('id');
+        $this->assertSame(100.0, $colsById['mitra']['completeness_pct']);
+        $this->assertSame(0, $colsById['mitra']['missing']);
+        $this->assertSame(2, $colsById['mitra']['not_applicable']);
+        $this->assertSame('structural', $colsById['mitra']['missing_pattern']);
+
+        $this->assertSame(100.0, $colsById['topik_skripsi']['completeness_pct']);
+        $this->assertSame(0, $colsById['topik_skripsi']['missing']);
+        $this->assertSame(4, $colsById['topik_skripsi']['not_applicable']);
+        $this->assertSame(1, $colsById['durasi']['numeric_stats']['outlier_count']);
+        $this->assertNotNull($colsById['durasi']['numeric_stats']['std_dev']);
+
+        // CRITICAL REGRESSION CHECK: Skipped-branch blank cells MUST render 'N/A · Cabang Lain' and NEVER 'Kosong (Missing)'
+        $this->actingAs($wali)->get(route('panel.preprocessing.show', $form->code))
+            ->assertStatus(200)
+            ->assertSee('N/A · Cabang Lain', false)
+            ->assertDontSee('Kosong (Missing)', false);
+
+        // Statistical imputation & rejection MUST NOT touch skipped-branch rows by default
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'mitra',
+            'strategy' => 'mode',
+        ])->assertRedirect();
+        $this->assertStringContainsString('N/A · Cabang Lain', (string) session('info'));
+
+        // Mean / Median on a text column MUST return an explicit error
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'mitra',
+            'strategy' => 'mean',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('error');
+        $this->assertStringContainsString('kolom angka (numerik)', (string) session('error'));
+
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'mitra',
+            'strategy' => 'reject_missing',
+        ])->assertRedirect();
+        $this->assertSame(0, $form->submissions()->where('status_validasi', 'ditolak')->count());
+
+        // Marking structural N/A explicitly fills ONLY the 2 skipped-branch rows and keeps 0 quality errors
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'mitra',
+            'strategy' => 'mark_na',
+        ])->assertRedirect();
+
+        $skripsiSub = FormSubmission::query()->where('code', 'S-BR-5')->with('dataIsian.kolomFormulir')->firstOrFail();
+        $this->assertSame('Tidak Berlaku (N/A)', $skripsiSub->values['mitra']);
+
+        // Standardize inconsistent value ('Sby' -> 'Surabaya') while preserving raw nilai_mentah
+        $this->actingAs($wali)->post(route('panel.preprocessing.replace-value', $form->code), [
+            'field_code' => 'mitra',
+            'from_value' => 'Sby',
+            'to_value' => 'Surabaya',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+
+        $sbySub = FormSubmission::query()->where('code', 'S-BR-1')->with('dataIsian.kolomFormulir')->firstOrFail();
+        $this->assertSame('Surabaya', $sbySub->values['mitra']);
+        $this->assertSame('Sby', $sbySub->rawValues['mitra']);
+
+        // Winsorize numeric outlier ('120') while preserving raw nilai_mentah
+        $this->actingAs($wali)->post(route('panel.preprocessing.winsorize', $form->code), [
+            'field_code' => 'durasi',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+
+        $outlierSub = FormSubmission::query()->where('code', 'S-BR-4')->with('dataIsian.kolomFormulir')->firstOrFail();
+        $this->assertNotSame('120', $outlierSub->values['durasi']);
+        $this->assertLessThan(120.0, (float) $outlierSub->values['durasi']);
+        $this->assertSame('120', $outlierSub->rawValues['durasi']);
+
+        // Workbench renders EDA, Data Transformation preview, and N/A labels
+        $this->actingAs($wali)->get(route('panel.preprocessing.show', $form->code))
+            ->assertStatus(200)
+            ->assertSee('Data Understanding (EDA) &amp; Profil Kolom', false)
+            ->assertSee('Unduh CSV Siap Data Mining', false)
+            ->assertSee('N/A · Cabang Lain', false);
+
+        // Finalize passes cleanly with 0 issues
+        $this->actingAs($wali)->post(route('panel.preprocessing.finalize', $form->code))
+            ->assertRedirect(route('panel.preprocessing', ['form' => $form->code]))
+            ->assertSessionHas('success');
+        $this->assertTrue($form->fresh()->isPreprocessed());
+
+        // Transformed CSV export contains encoded, scaled, and N/A indicator columns
+        $csvResp = $this->actingAs($wali)->get(route('panel.preprocessing.csv-transformed', $form->code));
+        $csvResp->assertStatus(200);
+        $csvText = $csvResp->streamedContent();
+        $this->assertStringContainsString('[Is_NA]', $csvText);
+        $this->assertStringContainsString('[Label_Encoded]', $csvText);
+        $this->assertStringContainsString('[MinMax_0_1]', $csvText);
+        $this->assertStringContainsString('[ZScore]', $csvText);
+
+        // DatasetBuilder rinci fills unlabeled skipped-branch cells with 'Tidak Berlaku (N/A)'
+        $built = app(\App\Services\DatasetBuilderService::class)->buildFromForm(
+            $form->fresh('kolomFormulir'),
+            $form->submissions()->with(['user', 'dataIsian.kolomFormulir'])->where('status_validasi', 'valid')->orderBy('id')->get(),
+            'rinci',
+            null,
+            ['jalur', 'mitra', 'topik_skripsi']
+        );
+        $this->assertSame('Tidak Berlaku (N/A)', $built['rows'][0][2]);
+
+        // Wali Data CAN explicitly override N/A cells via include_na=1 (Mode on text 'mitra', Mean on numeric 'durasi')
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'mitra',
+            'strategy' => 'mode',
+            'include_na' => '1',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertSame('Surabaya', $skripsiSub->fresh('dataIsian.kolomFormulir')->values['mitra']);
+
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'durasi',
+            'strategy' => 'mean',
+            'include_na' => '1',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertNotSame('', $skripsiSub->fresh('dataIsian.kolomFormulir')->values['durasi']);
+    }
+
+    public function test_all_six_missing_value_strategies_ffill_flag_drop_column_and_drop_rows(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $mhs1 = User::query()->where('nim', '1462200031')->firstOrFail();
+        $category = Category::query()->firstOrFail();
+
+        $form = DataForm::create([
+            'code' => 'F-MV6-01',
+            'id_kategori' => $category->id,
+            'judul' => 'Uji 6 Metode Missing Value',
+            'deskripsi' => 'Uji forward fill, flag missing, drop column, restore, dan drop rows',
+            'tahun' => 2026,
+            'periode' => 'Ganjil',
+            'target' => 'Mahasiswa',
+            'tanggal_waktu' => now()->subDay(),
+            'status_aktif' => false,
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        $form->syncFields([
+            ['id' => 'suhu', 'label' => 'Suhu Ruangan', 'type' => 'number', 'required' => true],
+            ['id' => 'catatan', 'label' => 'Catatan Sensor', 'type' => 'text', 'required' => true],
+            ['id' => 'opsional_rusak', 'label' => 'Kolom Rusak', 'type' => 'text', 'required' => true],
+        ]);
+
+        foreach ([
+            ['suhu' => '28', 'catatan' => 'Normal', 'opsional_rusak' => ''],
+            ['suhu' => '', 'catatan' => '', 'opsional_rusak' => ''],
+            ['suhu' => '30', 'catatan' => '', 'opsional_rusak' => 'OK'],
+        ] as $idx => $vals) {
+            $sub = FormSubmission::create([
+                'code' => 'S-MV6-'.($idx + 1),
+                'id_formulir' => $form->id,
+                'diisi_oleh' => $mhs1->id,
+                'waktu_pengisian' => now()->subMinutes(30 - $idx * 10),
+                'status_validasi' => 'mentah',
+                'sumber_input' => 'formulir',
+            ]);
+            $sub->syncValues($form, $vals, null, null, false);
+        }
+
+        // 1. Forward Fill (ffill) fills row 2 suhu from row 1 ('28')
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'suhu',
+            'strategy' => 'ffill',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+
+        $row2 = FormSubmission::query()->where('code', 'S-MV6-2')->with('dataIsian.kolomFormulir')->firstOrFail();
+        $this->assertSame('28', $row2->values['suhu']);
+        $this->assertSame('', $row2->rawValues['suhu']);
+
+        // 2. Drop Column hides 'opsional_rusak' from analysis, quality gate, and CSV export
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'opsional_rusak',
+            'strategy' => 'drop_column',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertContains('opsional_rusak', $form->fresh()->droppedColumns());
+
+        // 3. Flag Missing ('flag_missing') leaves 'catatan' empty with [Is_Missing] marker and lets finalize pass
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'catatan',
+            'strategy' => 'flag_missing',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertContains('catatan', $form->fresh()->flaggedMissingColumns());
+
+        $this->actingAs($wali)->get(route('panel.preprocessing.show', $form->code))
+            ->assertStatus(200)
+            ->assertSee('Kosong · Ditandai (Flag)', false);
+
+        $this->actingAs($wali)->post(route('panel.preprocessing.finalize', $form->code))
+            ->assertRedirect(route('panel.preprocessing', ['form' => $form->code]))
+            ->assertSessionHas('success');
+        $this->assertTrue($form->fresh()->isPreprocessed());
+
+        $csvResp = $this->actingAs($wali)->get(route('panel.preprocessing.csv-transformed', $form->code));
+        $csvResp->assertStatus(200);
+        $csvText = $csvResp->streamedContent();
+        $this->assertStringContainsString('Catatan Sensor [Is_Missing]', $csvText);
+        $this->assertStringNotContainsString('Kolom Rusak', $csvText);
+
+        // 4. Restore Column & Flag, then Drop Rows ('drop_rows') permanently deletes active missing rows
+        $this->actingAs($wali)->post(route('panel.preprocessing.restore-column', $form->code), [
+            'field_code' => 'opsional_rusak',
+            'kind' => 'dropped',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertEmpty($form->fresh()->droppedColumns());
+
+        $this->actingAs($wali)->post(route('panel.preprocessing.impute', $form->code), [
+            'field_code' => 'catatan',
+            'strategy' => 'drop_rows',
+        ])->assertRedirect(route('panel.preprocessing.show', $form->code))
+            ->assertSessionHas('success');
+        $this->assertSame(1, $form->submissions()->count());
+        $this->assertDatabaseHas('pengisian_formulir', ['code' => 'S-MV6-1']);
+        $this->assertDatabaseMissing('pengisian_formulir', ['code' => 'S-MV6-2']);
+        $this->assertDatabaseMissing('pengisian_formulir', ['code' => 'S-MV6-3']);
+    }
+
+    public function test_dataset_sidebar_navigation_does_not_double_highlight(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+
+        $response = $this->actingAs($wali)->get(route('panel.dataset'));
+        $response->assertStatus(200);
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]+href="' . preg_quote(route('panel.preprocessing'), '/') . '"[^>]+aria-current="false"/',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]+href="' . preg_quote(route('panel.dataset'), '/') . '"[^>]+aria-current="page"/',
+            $html
+        );
+    }
+
+    public function test_visualization_dedicated_pages_card_picker_and_count_aggregation_exclude_identifiers(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $cat = Category::query()->firstOrFail();
+
+        $cols = [
+            'Nama pengirim',
+            'NIM/NIP',
+            'Jalur Kegiatan Semester Berjalan',
+            'Nama Perusahaan / Instansi Mitra',
+            'Judul / Topik Utama Skripsi',
+        ];
+        $rows = [
+            ['Budi Santoso', '1462200041', 'Magang Industri', 'PT Telkom Indonesia', 'Tidak Berlaku (N/A)'],
+            ['Siti Aminah', '1462200042', 'Magang Industri', 'PT Bank Mandiri Tbk', 'Tidak Berlaku (N/A)'],
+            ['Rizky Pratama', '1462200043', 'Magang Industri', 'PT Shopee International Indonesia', 'Tidak Berlaku (N/A)'],
+            ['Dewi Lestari', '1462200044', 'Penelitian Skripsi', 'Tidak Berlaku (N/A)', 'Analisis Sentimen Ulasan'],
+            ['Andi Wijaya', '1462200045', 'Penelitian Skripsi', 'Tidak Berlaku (N/A)', 'Dashboard Business Intelligence'],
+        ];
+
+        $this->assertEmpty(\App\Services\ChartPaletteService::numericColumns($cols, $rows));
+
+        $rec = \App\Services\ChartPaletteService::recommendConfig($cols, $rows);
+        $this->assertSame(2, $rec['label_col']);
+        $this->assertSame(-1, $rec['value_col']);
+        $this->assertSame('count', $rec['aggregation']);
+
+        $ds = Dataset::create([
+            'code' => 'DS-CAT-CNT-1',
+            'id_kategori' => $cat->id,
+            'judul' => 'Rekap Pendataan Jalur Mahasiswa',
+            'deskripsi' => 'Dataset detail tanpa kolom metrik angka',
+            'tahun' => '2026',
+            'periode' => 'Ganjil',
+            'tipe_akses' => 'public',
+            'status_publikasi' => 'terpublikasi',
+            'format' => 'CSV',
+            'kolom' => $cols,
+            'baris' => $rows,
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        // Create page uses card radio picker rather than <select name="dataset_id">
+        $createRes = $this->actingAs($wali)->get(route('panel.visualisasi.create', ['dataset' => $ds->code]));
+        $createRes->assertStatus(200)
+            ->assertSee('1. Pilih Sumber Dataset', false)
+            ->assertSee('Jumlah Data (Frekuensi / COUNT)', false)
+            ->assertDontSee('<select name="dataset_id"', false);
+
+        // Save frequency/count visualization on categorical dataset
+        $vizTitle = 'Sebaran Jalur Magang dan Skripsi 2026';
+        $this->actingAs($wali)->post(route('panel.visualisasi.store'), [
+            'title' => $vizTitle,
+            'dataset_id' => $ds->id,
+            'label_col' => 2,
+            'value_col' => -1,
+            'aggregation' => 'count',
+            'exclude_na' => '1',
+            'kind' => 'donut',
+            'color' => 'sky',
+            'show' => '1',
+        ])->assertRedirect(route('panel.visualisasi'))
+            ->assertSessionHas('success');
+
+        $viz = Visualization::query()->where('judul', $vizTitle)->firstOrFail();
+        $this->assertSame(-1, $viz->value_col);
+        $this->assertSame('count', $viz->aggregation);
+        $this->assertSame([
+            ['n' => 'Magang Industri', 'v' => 3],
+            ['n' => 'Penelitian Skripsi', 'v' => 2],
+        ], $viz->resolvedSeries());
+
+        // Dedicated edit page & update work properly
+        $this->actingAs($wali)->get(route('panel.visualisasi.edit', $viz->code))
+            ->assertStatus(200)
+            ->assertSee('Ubah Visualisasi', false)
+            ->assertSee($vizTitle, false);
+
+        $this->actingAs($wali)->put(route('panel.visualisasi.update', $viz->code), [
+            'title' => $vizTitle . ' Diperbarui',
+            'dataset_id' => $ds->id,
+            'label_col' => 2,
+            'value_col' => -1,
+            'aggregation' => 'count',
+            'exclude_na' => '1',
+            'kind' => 'bar',
+            'color' => 'blue',
+            'show' => '1',
+        ])->assertRedirect(route('panel.visualisasi'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('bar', $viz->fresh()->tipe_grafik);
+
+        // Public dashboard renders the count-mode visualization cleanly
+        $this->post(route('logout'));
+        $this->get('/dashboard')
+            ->assertStatus(200)
+            ->assertSee($vizTitle . ' Diperbarui', false)
+            ->assertSee('Jumlah Data (Frekuensi)', false);
+    }
+
+    public function test_wali_data_arsip_data_links_period_categories_and_three_access_levels(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $produsen = User::query()->where('nim', '1462200031')->firstOrFail();
+        $cat = Category::query()->firstOrFail();
+
+        // Produsen Data is forbidden from Wali Data management page
+        $this->actingAs($produsen)->get(route('panel.tautan'))->assertStatus(403);
+
+        // Wali Data sees index and link-only create form named "Arsip Data" (no file upload button)
+        $this->actingAs($wali)->get(route('panel.tautan'))
+            ->assertStatus(200)
+            ->assertSee('Arsip Data', false)
+            ->assertDontSee('Tautan &amp; Arsip Data', false)
+            ->assertSee('Tahunan', false)
+            ->assertSee('Setiap Semester', false)
+            ->assertSee('Bulanan', false)
+            ->assertSee('Triwulan', false);
+
+        $this->actingAs($wali)->get(route('panel.tautan.create'))
+            ->assertStatus(200)
+            ->assertSee('Tambah Arsip Data', false)
+            ->assertDontSee('Pilih File', false)
+            ->assertDontSee('type="file"', false)
+            ->assertSee('Publik', false)
+            ->assertSee('Terbatas', false)
+            ->assertSee('Private', false);
+
+        // Validation requires a valid link URL
+        $this->actingAs($wali)->from(route('panel.tautan.create'))
+            ->post(route('panel.tautan.store'), [
+                'judul' => 'Data Tanpa Link',
+                'kategori_periode' => 'tahunan',
+                'tahun' => 2026,
+                'tipe_akses' => 'publik',
+            ])->assertRedirect(route('panel.tautan.create'))
+            ->assertSessionHasErrors('tautan_url');
+
+        // 1. Tahunan + Publik
+        $this->actingAs($wali)->post(route('panel.tautan.store'), [
+            'judul' => 'Laporan Kinerja Prodi 2026',
+            'deskripsi' => 'Tautan Google Drive laporan tahunan.',
+            'id_kategori' => $cat->id,
+            'kategori_periode' => 'tahunan',
+            'tahun' => 2026,
+            'tautan_url' => 'https://drive.google.com/file/d/abc123/view',
+            'tipe_akses' => 'publik',
+        ])->assertRedirect(route('panel.tautan'))
+            ->assertSessionHas('success');
+
+        $pubLink = \App\Models\DataLink::query()->where('judul', 'Laporan Kinerja Prodi 2026')->firstOrFail();
+        $this->assertSame('Google Drive', $pubLink->nama_platform);
+        $this->assertSame('tahunan', $pubLink->kategori_periode);
+        $this->assertSame('publik', $pubLink->tipe_akses);
+
+        // 2. Triwulan + Terbatas
+        $this->actingAs($wali)->post(route('panel.tautan.store'), [
+            'judul' => 'Monitoring Kegiatan Triwulan II',
+            'kategori_periode' => 'triwulan',
+            'tahun' => 2026,
+            'label_periode' => 'Triwulan II (Apr–Jun)',
+            'tautan_url' => 'https://drive.google.com/drive/folders/triwulan2',
+            'tipe_akses' => 'terbatas',
+            'catatan_akses' => 'Khusus Dosen & Mahasiswa Prodi SI',
+        ])->assertRedirect(route('panel.tautan'));
+
+        $terbatasLink = \App\Models\DataLink::query()->where('judul', 'Monitoring Kegiatan Triwulan II')->firstOrFail();
+        $this->assertSame('triwulan', $terbatasLink->kategori_periode);
+        $this->assertSame('terbatas', $terbatasLink->tipe_akses);
+
+        // 3. Setiap Semester + Private
+        $this->actingAs($wali)->post(route('panel.tautan.store'), [
+            'judul' => 'Rekap Evaluasi Dosen Semester Ganjil',
+            'kategori_periode' => 'semester',
+            'tahun' => 2026,
+            'label_periode' => 'Semester Ganjil',
+            'tautan_url' => 'https://docs.google.com/spreadsheets/d/xyz999/edit',
+            'tipe_akses' => 'private',
+        ])->assertRedirect(route('panel.tautan'));
+
+        $privateLink = \App\Models\DataLink::query()->where('judul', 'Rekap Evaluasi Dosen Semester Ganjil')->firstOrFail();
+        $this->assertSame('Google Sheets', $privateLink->nama_platform);
+        $this->assertSame('semester', $privateLink->kategori_periode);
+        $this->assertSame('private', $privateLink->tipe_akses);
+
+        // 4. Bulanan + Terbatas
+        $this->actingAs($wali)->post(route('panel.tautan.store'), [
+            'judul' => 'Presensi Praktikum Maret 2026',
+            'kategori_periode' => 'bulanan',
+            'tahun' => 2026,
+            'label_periode' => 'Maret',
+            'tautan_url' => 'https://onedrive.live.com/view.aspx?id=123',
+            'tipe_akses' => 'terbatas',
+        ])->assertRedirect(route('panel.tautan'));
+
+        $bulananLink = \App\Models\DataLink::query()->where('judul', 'Presensi Praktikum Maret 2026')->firstOrFail();
+        $this->assertSame('OneDrive', $bulananLink->nama_platform);
+        $this->assertSame('bulanan', $bulananLink->kategori_periode);
+        $this->assertSame('Maret', $bulananLink->label_periode);
+
+        // Period & access filters work cleanly
+        $this->actingAs($wali)->get(route('panel.tautan', ['periode' => 'triwulan']))
+            ->assertStatus(200)
+            ->assertSee('Monitoring Kegiatan Triwulan II', false)
+            ->assertDontSee('Laporan Kinerja Prodi 2026', false);
+
+        $this->actingAs($wali)->get(route('panel.tautan', ['akses' => 'private']))
+            ->assertStatus(200)
+            ->assertSee('Rekap Evaluasi Dosen Semester Ganjil', false)
+            ->assertDontSee('Laporan Kinerja Prodi 2026', false);
+
+        // Link open route enforces Publik / Terbatas / Private RBAC
+        $this->post(route('logout'));
+
+        // Public /dataset page exposes Arsip Data titles cleanly without leaking secret URLs to guests
+        $guestCatalog = $this->get(route('dataset'));
+        $guestCatalog->assertStatus(200)
+            ->assertSee('Laporan Kinerja Prodi 2026', false)
+            ->assertSee('Monitoring Kegiatan Triwulan II', false)
+            ->assertSee('Rekap Evaluasi Dosen Semester Ganjil', false)
+            ->assertSee('https:\/\/drive.google.com\/file\/d\/abc123\/view', false)
+            ->assertDontSee('drive.google.com\/drive\/folders\/triwulan2', false)
+            ->assertDontSee('docs.google.com\/spreadsheets\/d\/xyz999\/edit', false);
+
+        // Logged-in Produsen Data sees Publik & Terbatas URLs on /dataset, but still NOT Private URL
+        $produsenCatalog = $this->actingAs($produsen)->get(route('dataset'));
+        $produsenCatalog->assertStatus(200)
+            ->assertSee('drive.google.com\/drive\/folders\/triwulan2', false)
+            ->assertDontSee('docs.google.com\/spreadsheets\/d\/xyz999\/edit', false);
+
+        $this->post(route('logout'));
+
+        $this->get(route('arsip-data.open', $pubLink->code))->assertRedirect($pubLink->tautan_url);
+        $this->get(route('arsip-data.open', $terbatasLink->code))->assertStatus(403);
+        $this->get(route('arsip-data.open', $privateLink->code))->assertStatus(403);
+
+        $this->actingAs($produsen)->get(route('arsip-data.open', $pubLink->code))->assertRedirect($pubLink->tautan_url);
+        $this->actingAs($produsen)->get(route('arsip-data.open', $terbatasLink->code))->assertRedirect($terbatasLink->tautan_url);
+        $this->actingAs($produsen)->get(route('arsip-data.open', $privateLink->code))->assertStatus(403);
+
+        $this->actingAs($wali)->get(route('arsip-data.open', $privateLink->code))->assertRedirect($privateLink->tautan_url);
+
+        // Quick PATCH access update works
+        $this->actingAs($wali)->patchJson(route('panel.tautan.access', $privateLink->code), [
+            'tipe_akses' => 'terbatas',
+        ])->assertStatus(200)
+            ->assertJsonPath('tipe_akses', 'terbatas');
+        $this->assertSame('terbatas', $privateLink->fresh()->tipe_akses);
+
+        // Edit page & update work
+        $this->actingAs($wali)->get(route('panel.tautan.edit', $bulananLink->code))
+            ->assertStatus(200)
+            ->assertSee('Ubah Arsip Data', false)
+            ->assertSee('Presensi Praktikum Maret 2026', false);
+
+        $this->actingAs($wali)->put(route('panel.tautan.update', $bulananLink->code), [
+            'judul' => 'Presensi Praktikum April 2026',
+            'kategori_periode' => 'bulanan',
+            'tahun' => 2026,
+            'label_periode' => 'April',
+            'tautan_url' => 'https://onedrive.live.com/view.aspx?id=456',
+            'tipe_akses' => 'publik',
+        ])->assertRedirect(route('panel.tautan'));
+
+        $this->assertSame('April', $bulananLink->fresh()->label_periode);
+        $this->assertSame('publik', $bulananLink->fresh()->tipe_akses);
+
+        // Delete removes DB record
+        $this->actingAs($wali)->delete(route('panel.tautan.destroy', $pubLink->code))
+            ->assertRedirect(route('panel.tautan'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('tautan_data', ['id' => $pubLink->id]);
     }
 }

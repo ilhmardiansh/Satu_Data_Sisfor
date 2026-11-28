@@ -2,7 +2,7 @@
 (function () {
     function patchCharts() {
         const charts = window.SatuDataCharts;
-        if (!charts || charts.__areaPatched) return;
+        if (!charts || charts.__v2 || charts.__areaPatched) return;
         charts.__areaPatched = true;
 
         if (Array.isArray(charts.kinds) && !charts.kinds.some((k) => k[0] === 'area')) {

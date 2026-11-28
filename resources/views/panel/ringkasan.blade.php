@@ -132,36 +132,36 @@
     @endphp
 
     <!-- Observatory 3D Interaktif 5 Tahap -->
-    <section x-data="waliObservatory(@js($stagesPayload))" class="wd-stage-frame mb-6 p-5 sm:p-6">
-        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <section x-data="waliObservatory(@js($stagesPayload))" class="wd-stage-frame mb-5 p-4 sm:p-5">
+        <div class="relative z-10 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div class="min-w-0">
-                <h1 class="text-2xl font-extrabold tracking-tight text-white">Ringkasan Panel</h1>
-                <p class="mt-1 text-sm text-slate-200">Pantau formulir, pre-processing, dataset, dan visualisasi prodi.</p>
+                <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">Ringkasan Panel</h1>
+                <p class="mt-0.5 text-xs text-slate-200 sm:text-sm">Pantau formulir, pre-processing, dataset, dan visualisasi prodi.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex rounded-xl border border-white/15 bg-white/10 p-1 text-xs font-semibold">
+                <div class="inline-flex flex-wrap rounded-xl border border-white/15 bg-white/10 p-1 text-[11.5px] font-semibold sm:text-xs">
                     <button type="button"
                             @click="focusStage('overview')"
                             :class="cameraPreset === 'overview' ? 'bg-[#00A6F4] text-[#09122C] font-bold' : 'text-slate-200 hover:text-white'"
-                            class="min-h-[34px] rounded-lg px-3 py-1 transition">
+                            class="min-h-[32px] rounded-lg px-2.5 py-1 transition sm:px-3">
                         Semua
                     </button>
                     <button type="button"
                             @click="focusStage('preprocessing')"
                             :class="cameraPreset === 'preprocessing' ? 'bg-[#00A6F4] text-[#09122C] font-bold' : 'text-slate-200 hover:text-white'"
-                            class="min-h-[34px] rounded-lg px-3 py-1 transition">
+                            class="min-h-[32px] rounded-lg px-2.5 py-1 transition sm:px-3">
                         Pre-processing
                     </button>
                     <button type="button"
                             @click="focusStage('overview')"
-                            class="min-h-[34px] rounded-lg px-3 py-1 text-slate-200 transition hover:text-white">
+                            class="min-h-[32px] rounded-lg px-2.5 py-1 text-slate-200 transition hover:text-white sm:px-3">
                         Reset kamera
                     </button>
                 </div>
 
                 <a href="{{ route('panel.formulir.create') }}"
-                   class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-4 py-2 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
+                   class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-3.5 py-1.5 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Buat formulir</span>
                 </a>
@@ -175,7 +175,7 @@
                                 method: 'POST',
                                 buttonText: 'Ya, reset bersih'
                             })"
-                            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
+                            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20">
                         <i data-lucide="rotate-ccw" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span>Reset Bersih</span>
                     </button>
@@ -183,8 +183,8 @@
             </div>
         </div>
 
-        <div class="relative z-10 mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
-            <div class="relative h-[300px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#070F26]/55 sm:h-[340px] lg:h-[370px]">
+        <div class="relative z-10 mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_268px] xl:grid-cols-[minmax(0,1fr)_296px] lg:items-stretch">
+            <div class="relative h-[230px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#070F26]/55 sm:h-[270px] lg:h-[315px] xl:h-[345px]">
                 <div data-scene="walidata-pipeline" data-metrics='@json($pipelineMetrics)' class="h-full w-full"></div>
                 <div x-show="hoveredStage && stages[hoveredStage]"
                      x-cloak
@@ -194,37 +194,39 @@
                 </div>
             </div>
 
-            <div class="wd-glass-dark rounded-2xl p-4 sm:p-5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold tracking-wide text-[#74D4FF] tabular-nums" x-text="currentStage().code"></span>
-                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                          :class="currentStage().statusTone === 'amber' ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30' : (currentStage().statusTone === 'emerald' ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30' : 'bg-sky-400/20 text-[#74D4FF] ring-1 ring-sky-300/30')"
-                          x-text="currentStage().statusLabel"></span>
+            <div class="wd-glass-dark flex flex-col justify-between rounded-2xl p-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold tracking-wide text-[#74D4FF] tabular-nums" x-text="currentStage().code"></span>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                              :class="currentStage().statusTone === 'amber' ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30' : (currentStage().statusTone === 'emerald' ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30' : 'bg-sky-400/20 text-[#74D4FF] ring-1 ring-sky-300/30')"
+                              x-text="currentStage().statusLabel"></span>
+                    </div>
+
+                    <h2 class="mt-2 text-base font-extrabold text-white sm:text-lg" x-text="currentStage().title"></h2>
+                    <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white" x-text="currentStage().metric"></p>
+                    <p class="mt-1.5 text-xs leading-relaxed text-slate-200" x-text="currentStage().desc"></p>
                 </div>
 
-                <h2 class="mt-2.5 text-lg font-extrabold text-white" x-text="currentStage().title"></h2>
-                <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white" x-text="currentStage().metric"></p>
-                <p class="mt-1.5 text-xs leading-relaxed text-slate-200" x-text="currentStage().desc"></p>
-
                 <a :href="currentStage().url"
-                   class="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-4 py-2 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
+                   class="mt-4 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-3.5 py-2 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
                     <span x-text="currentStage().ctaLabel"></span>
                     <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
 
-        <div class="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Pilih tahap">
+        <div class="relative z-10 mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Pilih tahap">
             @foreach($stagesPayload as $dock)
                 <button type="button"
                         role="tab"
                         :aria-selected="selectedStage === '{{ $dock['key'] }}'"
                         @click="selectStage('{{ $dock['key'] }}')"
                         :class="selectedStage === '{{ $dock['key'] }}' ? 'border-[#00A6F4] bg-white/15 ring-1 ring-[#00A6F4]/50' : 'border-white/10 bg-white/5 hover:bg-white/10'"
-                        class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition">
+                        class="flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition sm:px-3">
                     <div class="min-w-0">
-                        <p class="truncate text-xs font-bold text-white">{{ $dock['title'] }}</p>
-                        <p class="text-[11px] font-semibold tabular-nums text-slate-300">{{ $dock['metric'] }}</p>
+                        <p class="truncate text-[11.5px] font-bold text-white sm:text-xs">{{ $dock['title'] }}</p>
+                        <p class="text-[10.5px] font-semibold tabular-nums text-slate-300 sm:text-[11px]">{{ $dock['metric'] }}</p>
                     </div>
                     @if($dock['alert'])
                         <span class="h-2 w-2 shrink-0 rounded-full bg-[#FBBF24]" aria-hidden="true"></span>
@@ -235,49 +237,49 @@
     </section>
 
     <!-- Ringkasan Angka Utama -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <a href="{{ route('panel.formulir') }}" class="wd-bento-interactive p-5">
+    <div class="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+        <a href="{{ route('panel.formulir') }}" class="wd-bento-interactive p-3.5 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[#475569]">Formulir Aktif</span>
-                <span class="grid h-8 w-8 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8]">
-                    <i data-lucide="clipboard-list" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Formulir Aktif</span>
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8] sm:h-8 sm:w-8">
+                    <i data-lucide="clipboard-list" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
                 </span>
             </div>
-            <p class="mt-3 text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{{ $openFormsCount }}</p>
-            <p class="mt-1 text-xs tabular-nums text-[#475569]">dari {{ $totalFormsCount }} total formulir</p>
+            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $openFormsCount }}</p>
+            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">dari {{ $totalFormsCount }} total formulir</p>
         </a>
 
-        <a href="{{ route('panel.preprocessing') }}" class="wd-bento-interactive p-5">
+        <a href="{{ route('panel.preprocessing') }}" class="wd-bento-interactive p-3.5 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[#475569]">Antrean Pre-processing</span>
-                <span class="grid h-8 w-8 place-items-center rounded-lg {{ $formsNeedPreprocessingCount > 0 ? 'bg-[#FFFBEB] text-[#92400E]' : 'bg-[#ECFDF5] text-[#047857]' }}">
-                    <i data-lucide="sparkles" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Antrean Pre-processing</span>
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg sm:h-8 sm:w-8 {{ $formsNeedPreprocessingCount > 0 ? 'bg-[#FFFBEB] text-[#92400E]' : 'bg-[#ECFDF5] text-[#047857]' }}">
+                    <i data-lucide="sparkles" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
                 </span>
             </div>
-            <p class="mt-3 text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{{ $formsNeedPreprocessingCount }}</p>
-            <p class="mt-1 text-xs tabular-nums text-[#475569]">{{ $rawSubmissionsCount }} respons menunggu validasi</p>
+            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $formsNeedPreprocessingCount }}</p>
+            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $rawSubmissionsCount }} respons menunggu validasi</p>
         </a>
 
-        <a href="{{ route('panel.dataset') }}" class="wd-bento-interactive p-5">
+        <a href="{{ route('panel.dataset') }}" class="wd-bento-interactive p-3.5 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[#475569]">Dataset Terbit</span>
-                <span class="grid h-8 w-8 place-items-center rounded-lg bg-[#ECFDF5] text-[#047857]">
-                    <i data-lucide="database" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Dataset Terbit</span>
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#ECFDF5] text-[#047857] sm:h-8 sm:w-8">
+                    <i data-lucide="database" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
                 </span>
             </div>
-            <p class="mt-3 text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{{ $publishedDatasetsCount }}</p>
-            <p class="mt-1 text-xs tabular-nums text-[#475569]">{{ $formsReadyCount }} formulir siap disusun</p>
+            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $publishedDatasetsCount }}</p>
+            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $formsReadyCount }} formulir siap disusun</p>
         </a>
 
-        <a href="{{ route('panel.visualisasi') }}" class="wd-bento-interactive p-5">
+        <a href="{{ route('panel.visualisasi') }}" class="wd-bento-interactive p-3.5 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[#475569]">Visualisasi Tampil</span>
-                <span class="grid h-8 w-8 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8]">
-                    <i data-lucide="bar-chart-3" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Visualisasi Tampil</span>
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8] sm:h-8 sm:w-8">
+                    <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
                 </span>
             </div>
-            <p class="mt-3 text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{{ $activeVisualizationsCount }}</p>
-            <p class="mt-1 text-xs tabular-nums text-[#475569]">{{ $pendingRequestsCount }} permohonan data menunggu</p>
+            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $activeVisualizationsCount }}</p>
+            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $pendingRequestsCount }} permohonan data menunggu</p>
         </a>
     </div>
 

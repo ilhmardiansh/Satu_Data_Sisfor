@@ -23,37 +23,13 @@ class VisualizationController extends Controller
             ->orderBy('id')
             ->get();
 
-        $usableDatasets = Dataset::query()
-            ->with(['sourceForm', 'category'])
-            ->orderByDesc('tahun')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Dataset $d): bool => ! empty($d->numericColumns()))
-            ->values();
-
         $vizCountsByDataset = $visualizations
             ->groupBy('id_dataset')
             ->map(fn ($items): int => $items->count())
             ->all();
 
-        $datasetsPayload = $usableDatasets->map(function (Dataset $d) use ($vizCountsByDataset): array {
-            return [
-                'id' => $d->id,
-                'code' => $d->code,
-                'title' => $d->judul,
-                'tahun' => $d->tahun,
-                'periode' => $d->periode,
-                'categoryName' => $d->category?->nama_kategori ?? 'Umum',
-                'access' => $d->tipe_akses,
-                'published' => $d->isPublished(),
-                'sourceFormTitle' => $d->sourceForm?->judul ?? '',
-                'cols' => $d->kolom ?? [],
-                'rows' => $d->baris ?? [],
-                'rowCount' => count($d->baris ?? []),
-                'numericCols' => $d->numericColumns(),
-                'vizCount' => (int) ($vizCountsByDataset[$d->id] ?? 0),
-            ];
-        })->values()->all();
+        $usableDatasets = $this->usableDatasetsQuery();
+        $datasetsPayload = $this->buildDatasetsPayload($usableDatasets, $vizCountsByDataset);
 
         $vizPayload = $visualizations->map(function (Visualization $v): array {
             $dataset = $v->dataset;
@@ -74,6 +50,10 @@ class VisualizationController extends Controller
                 'created_by' => $v->dibuat_oleh,
                 'label_col' => $v->label_col,
                 'value_col' => $v->value_col,
+                'aggregation' => $v->aggregation,
+                'excludeNa' => $v->exclude_na,
+                'metricLabel' => $v->metricLabel(),
+                'series' => $v->resolvedSeries(),
                 'kind' => $v->tipe_grafik,
                 'color' => $v->color,
                 'show' => $v->show,
@@ -97,6 +77,82 @@ class VisualizationController extends Controller
         ));
     }
 
+    public function create(Request $request): View
+    {
+        $vizCountsByDataset = Visualization::datasetCharts()
+            ->selectRaw('id_dataset, count(*) as total')
+            ->groupBy('id_dataset')
+            ->pluck('total', 'id_dataset')
+            ->all();
+
+        $usableDatasets = $this->usableDatasetsQuery();
+        $datasetsPayload = $this->buildDatasetsPayload($usableDatasets, $vizCountsByDataset);
+        $preselectedDatasetCode = (string) $request->query('dataset', '');
+
+        $mode = 'create';
+        $visualization = null;
+        $initialViz = null;
+        $palettes = ChartPaletteService::PALETTES;
+        $kinds = ChartPaletteService::KINDS;
+        $aggregations = ChartPaletteService::AGGREGATIONS;
+
+        return view('panel.visualisasi-form', compact(
+            'mode',
+            'visualization',
+            'initialViz',
+            'datasetsPayload',
+            'preselectedDatasetCode',
+            'palettes',
+            'kinds',
+            'aggregations'
+        ));
+    }
+
+    public function edit(Visualization $visualization): View
+    {
+        abort_if($visualization->id_dataset === null, 404);
+
+        $vizCountsByDataset = Visualization::datasetCharts()
+            ->selectRaw('id_dataset, count(*) as total')
+            ->groupBy('id_dataset')
+            ->pluck('total', 'id_dataset')
+            ->all();
+
+        $usableDatasets = $this->usableDatasetsQuery();
+        $datasetsPayload = $this->buildDatasetsPayload($usableDatasets, $vizCountsByDataset);
+        $preselectedDatasetCode = $visualization->dataset?->code ?? '';
+
+        $mode = 'edit';
+        $initialViz = [
+            'id' => $visualization->id,
+            'code' => $visualization->code,
+            'title' => $visualization->judul,
+            'dataset_id' => (string) $visualization->id_dataset,
+            'label_col' => $visualization->label_col,
+            'value_col' => $visualization->value_col,
+            'aggregation' => $visualization->aggregation,
+            'exclude_na' => $visualization->exclude_na,
+            'kind' => $visualization->tipe_grafik,
+            'color' => $visualization->color,
+            'show' => $visualization->show,
+        ];
+
+        $palettes = ChartPaletteService::PALETTES;
+        $kinds = ChartPaletteService::KINDS;
+        $aggregations = ChartPaletteService::AGGREGATIONS;
+
+        return view('panel.visualisasi-form', compact(
+            'mode',
+            'visualization',
+            'initialViz',
+            'datasetsPayload',
+            'preselectedDatasetCode',
+            'palettes',
+            'kinds',
+            'aggregations'
+        ));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatePayload($request);
@@ -110,6 +166,8 @@ class VisualizationController extends Controller
                 'mode' => 'dataset',
                 'label_col' => $data['label_col'],
                 'value_col' => $data['value_col'],
+                'aggregation' => $data['aggregation'],
+                'exclude_na' => $data['exclude_na'],
                 'color' => $data['color'],
                 'show' => $data['show'],
             ],
@@ -136,6 +194,8 @@ class VisualizationController extends Controller
                 'mode' => 'dataset',
                 'label_col' => $data['label_col'],
                 'value_col' => $data['value_col'],
+                'aggregation' => $data['aggregation'],
+                'exclude_na' => $data['exclude_na'],
                 'color' => $data['color'],
                 'show' => $data['show'],
             ],
@@ -213,11 +273,61 @@ class VisualizationController extends Controller
     }
 
     /**
+     * @return \Illuminate\Support\Collection<int, Dataset>
+     */
+    protected function usableDatasetsQuery()
+    {
+        return Dataset::query()
+            ->with(['sourceForm', 'category'])
+            ->orderByDesc('tahun')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Dataset $d): bool => ! empty($d->baris) && ! empty($d->kolom))
+            ->values();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Dataset>  $usableDatasets
+     * @param  array<int, int>  $vizCountsByDataset
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildDatasetsPayload($usableDatasets, array $vizCountsByDataset = []): array
+    {
+        return $usableDatasets->map(function (Dataset $d) use ($vizCountsByDataset): array {
+            $cols = $d->kolom ?? [];
+            $rows = $d->baris ?? [];
+            $numericCols = $d->numericColumns();
+
+            return [
+                'id' => $d->id,
+                'code' => $d->code,
+                'title' => $d->judul,
+                'tahun' => $d->tahun,
+                'periode' => $d->periode,
+                'categoryName' => $d->category?->nama_kategori ?? 'Umum',
+                'access' => $d->tipe_akses,
+                'published' => $d->isPublished(),
+                'sourceFormTitle' => $d->sourceForm?->judul ?? '',
+                'cols' => $cols,
+                'rows' => $rows,
+                'rowCount' => count($rows),
+                'numericCols' => $numericCols,
+                'colMeta' => ChartPaletteService::columnMeta($cols, $rows),
+                'recommended' => ChartPaletteService::recommendConfig($cols, $rows),
+                'isSummaryLike' => count($numericCols) > 0 && count($rows) <= 20,
+                'vizCount' => (int) ($vizCountsByDataset[$d->id] ?? 0),
+            ];
+        })->values()->all();
+    }
+
+    /**
      * @return array{
      *     title: string,
      *     dataset_id: int,
      *     label_col: int,
      *     value_col: int,
+     *     aggregation: string,
+     *     exclude_na: bool,
      *     kind: string,
      *     color: string,
      *     show: bool
@@ -229,7 +339,9 @@ class VisualizationController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'dataset_id' => ['required', 'integer', 'exists:dataset,id'],
             'label_col' => ['required', 'integer', 'min:0'],
-            'value_col' => ['required', 'integer', 'min:0'],
+            'value_col' => ['required', 'integer', 'min:-1'],
+            'aggregation' => ['nullable', Rule::in(array_keys(ChartPaletteService::AGGREGATIONS))],
+            'exclude_na' => ['nullable', 'boolean'],
             'kind' => ['required', Rule::in(array_keys(ChartPaletteService::KINDS))],
             'color' => ['required', Rule::in(array_keys(ChartPaletteService::PALETTES))],
             'show' => ['nullable', 'boolean'],
@@ -238,20 +350,39 @@ class VisualizationController extends Controller
         ]);
 
         $dataset = Dataset::query()->findOrFail($validated['dataset_id']);
-        $numericCols = $dataset->numericColumns();
-        $valueCol = (int) $validated['value_col'];
+        $cols = $dataset->kolom ?? [];
+        $labelCol = (int) $validated['label_col'];
 
-        if (! array_key_exists($valueCol, $numericCols)) {
+        if (! array_key_exists($labelCol, $cols)) {
             return back()->withErrors([
-                'value_col' => 'Pilih kolom nilai angka yang valid untuk visualisasi.',
+                'label_col' => 'Pilih kolom label kategori yang valid.',
             ])->throwResponse();
         }
+
+        $valueCol = (int) $validated['value_col'];
+        $aggregation = (string) ($validated['aggregation'] ?? ($valueCol < 0 ? 'count' : 'auto'));
+
+        if ($valueCol === -1 || $aggregation === 'count') {
+            $valueCol = -1;
+            $aggregation = 'count';
+        } else {
+            $numericCols = $dataset->numericColumns();
+            if (! array_key_exists($valueCol, $numericCols)) {
+                return back()->withErrors([
+                    'value_col' => 'Pilih kolom nilai angka yang valid atau gunakan Hitung Jumlah Data (Frekuensi).',
+                ])->throwResponse();
+            }
+        }
+
+        $excludeNa = $request->has('exclude_na') ? $request->boolean('exclude_na') : true;
 
         return [
             'title' => trim($validated['title']),
             'dataset_id' => (int) $validated['dataset_id'],
-            'label_col' => (int) $validated['label_col'],
+            'label_col' => $labelCol,
             'value_col' => $valueCol,
+            'aggregation' => $aggregation,
+            'exclude_na' => $excludeNa,
             'kind' => $validated['kind'],
             'color' => $validated['color'],
             'show' => $request->boolean('show'),

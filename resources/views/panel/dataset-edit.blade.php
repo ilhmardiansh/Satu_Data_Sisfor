@@ -11,6 +11,7 @@
         'categoryId' => (string) old('category_id', (string) $dataset->category_id),
         'tahun' => (string) old('tahun', (string) $dataset->tahun),
         'periode' => (string) old('periode', $dataset->periode),
+        'kategoriPeriode' => (string) old('kategori_periode', $dataset->kategori_periode ?: 'semester'),
         'access' => (string) old('access', $dataset->access),
         'publishStatus' => (string) old('publish_status', $dataset->status_publikasi ?? 'terpublikasi'),
         'format' => (string) old('format', $dataset->format),
@@ -83,6 +84,7 @@
             @method('PUT')
 
             <input type="hidden" name="periode" :value="b.periode">
+            <input type="hidden" name="kategori_periode" :value="b.kategoriPeriode">
             <input type="hidden" name="format" :value="b.format">
             <input type="hidden" name="publish_status" :value="b.publishStatus">
             <input type="hidden" name="access" :value="b.access">
@@ -194,6 +196,20 @@
                                 <span class="block text-[10px] opacity-75">Teks ringan</span>
                             </button>
                         </div>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <span class="mb-1.5 block text-sm font-semibold text-slate-800">Kategori Periode</span>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        @foreach($periodCategories as $pKey => $pLabel)
+                            <button type="button"
+                                    @click="b.kategoriPeriode = @js($pKey)"
+                                    :class="b.kategoriPeriode === @js($pKey) ? 'border-[#0069A8] bg-[#F0F9FF] text-[#0069A8] ring-2 ring-[#0069A8]/15' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'"
+                                    class="min-h-[44px] rounded-xl border px-3 py-2 text-xs font-bold transition">
+                                {{ $pLabel }}
+                            </button>
+                        @endforeach
                     </div>
                 </div>
             </section>

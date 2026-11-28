@@ -136,44 +136,56 @@
     </form>
 
     <div class="wd-bento overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="wd-scroll-thin overflow-x-auto">
             <table class="wd-hairline-table min-w-[860px]">
                 <thead>
                     <tr>
-                        <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Dataset &amp; Sumber</th>
-                        <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Periode &amp; Baris</th>
-                        <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Publikasi</th>
-                        <th class="px-4 py-3 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Akses</th>
-                        <th class="px-4 py-3 text-right text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Aksi</th>
+                        <th class="min-w-[300px] px-5 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Dataset &amp; Sumber</th>
+                        <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Periode &amp; Baris</th>
+                        <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Publikasi</th>
+                        <th class="px-4 py-3.5 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Akses</th>
+                        <th class="px-5 py-3.5 text-right text-[11px] font-bold tracking-wider whitespace-nowrap text-[#475569] uppercase">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($datasets as $d)
                         <tr class="transition-colors hover:bg-[#F8FAFC]">
-                            <td class="px-4 py-3.5 text-sm text-slate-600">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="rounded bg-[#F0F9FF] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#0069A8]">{{ $d->code }}</span>
+                            <td class="min-w-[300px] px-5 py-4 align-middle text-sm text-slate-600">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="rounded-md bg-[#F0F9FF] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#0069A8] ring-1 ring-sky-200/70">{{ $d->code }}</span>
                                     @if($d->sourceForm)
-                                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">Dari {{ $d->sourceForm->code }}</span>
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">Dari {{ $d->sourceForm->code }}</span>
                                     @endif
                                     @if(! empty($d->konfigurasi_sumber['mode']))
-                                        <span class="rounded px-1.5 py-0.5 text-[11px] font-bold {{ $d->konfigurasi_sumber['mode'] === 'rekap' ? 'bg-[#EFF6FF] text-[#182654]' : 'bg-[#ECFDF5] text-[#047857]' }}">
+                                        <span class="rounded-md px-1.5 py-0.5 text-[11px] font-bold {{ $d->konfigurasi_sumber['mode'] === 'rekap' ? 'bg-[#EFF6FF] text-[#182654]' : 'bg-[#ECFDF5] text-[#047857]' }}">
                                             {{ $d->konfigurasi_sumber['mode'] === 'rekap' ? 'Versi Ringkas' : 'Versi Detail' }}
                                         </span>
                                     @endif
                                 </div>
-                                <a href="{{ route('panel.dataset.show', $d->code) }}" class="mt-1 block font-bold text-slate-900 transition hover:text-[#0069A8]">
+                                <a href="{{ route('panel.dataset.show', $d->code) }}" class="mt-1.5 block text-[14.5px] leading-snug font-bold text-slate-900 transition hover:text-[#0069A8]">
                                     {{ $d->title }}
                                 </a>
-                                <p class="text-xs text-[#475569]">
+                                <p class="mt-0.5 text-xs text-[#475569]">
                                     {{ $d->category?->name }} · {{ $d->format }} · {{ $d->updated_label ?? ($d->updated_at?->locale('id')->translatedFormat('j M Y') ?? '-') }}
                                 </p>
                             </td>
-                            <td class="px-4 py-3.5 text-sm whitespace-nowrap text-slate-700">
-                                <p class="font-semibold">{{ $d->tahun }} · {{ $d->periode }}</p>
-                                <p class="text-xs tabular-nums text-[#475569]">{{ count($d->rows ?? []) }} baris · {{ count($d->cols ?? []) }} kolom</p>
+                            <td class="px-4 py-4 align-middle text-sm whitespace-nowrap text-slate-700">
+                                @php
+                                    $pCat = $d->kategori_periode ?: 'semester';
+                                    $pTone = match ($pCat) {
+                                        'tahunan' => 'bg-[#F0F9FF] text-[#0069A8]',
+                                        'bulanan' => 'bg-[#ECFDF5] text-[#047857]',
+                                        'triwulan' => 'bg-[#FFFBEB] text-[#92400E]',
+                                        default => 'bg-[#EEF2FF] text-[#4338CA]',
+                                    };
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="font-bold text-slate-900">{{ $d->tahun }} · {{ $d->periode }}</p>
+                                    <span class="rounded-md px-2 py-0.5 text-[11px] font-bold {{ $pTone }}">{{ $d->periodCategoryLabel() }}</span>
+                                </div>
+                                <p class="mt-0.5 text-xs tabular-nums text-[#475569]">{{ count($d->rows ?? []) }} baris · {{ count($d->cols ?? []) }} kolom</p>
                             </td>
-                            <td class="px-4 py-3.5 text-sm text-slate-600">
+                            <td class="px-4 py-4 align-middle text-sm whitespace-nowrap text-slate-600">
                                 <div class="flex items-center gap-2" x-data="{ published: @js($d->isPublished()), busy: false }">
                                     <button
                                         type="button"

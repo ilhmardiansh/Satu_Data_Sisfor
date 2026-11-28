@@ -31,6 +31,9 @@ class DatasetBuilderService
         array $pickedCols = [],
         array $options = []
     ): array {
+        $quality = app(DataQualityService::class);
+        $items = $form->items ?? [];
+
         if ($mode === 'rekap') {
             $fields = collect($form->fields ?? []);
             $groupField = $fields->firstWhere('id', $groupFieldId);
@@ -54,7 +57,12 @@ class DatasetBuilderService
                     $keys = array_values(array_filter(array_map('trim', explode(',', $rawGroup)), static fn (string $k): bool => $k !== ''));
                 }
                 if (empty($keys)) {
-                    $keys = [$rawGroup !== '' ? $rawGroup : '(kosong)'];
+                    if ($rawGroup !== '') {
+                        $keys = [$rawGroup];
+                    } else {
+                        $activeFieldIds = $quality->resolveActiveFieldIds($items, $sub->values ?? []);
+                        $keys = [isset($activeFieldIds[(string) $groupFieldId]) ? '(kosong)' : 'Tidak Berlaku (N/A)'];
+                    }
                 }
 
                 $metricNum = $aggFieldId
@@ -100,9 +108,10 @@ class DatasetBuilderService
             ];
         }
 
+        $droppedSet = array_flip($form->droppedColumns());
         $selectedCols = array_values(array_filter(
-            $form->sourceCols(),
-            fn (array $col): bool => in_array($col['id'], $pickedCols, true)
+            $form->sourceCols(true),
+            fn (array $col): bool => in_array($col['id'], $pickedCols, true) && ! isset($droppedSet[$col['id']])
         ));
 
         $colAliases = is_array($options['col_aliases'] ?? null) ? $options['col_aliases'] : [];
@@ -116,6 +125,7 @@ class DatasetBuilderService
 
         $rows = [];
         foreach ($submissions->values() as $idx => $sub) {
+            $activeFieldIds = $quality->resolveActiveFieldIds($items, $sub->values ?? []);
             $row = [];
             foreach ($selectedCols as $col) {
                 $cid = $col['id'];
@@ -127,6 +137,9 @@ class DatasetBuilderService
                     $raw = $sub->submittedFormatted();
                 } else {
                     $raw = (string) ($sub->values[$cid] ?? '');
+                    if (trim($raw) === '' && ! isset($activeFieldIds[$cid])) {
+                        $raw = 'Tidak Berlaku (N/A)';
+                    }
                 }
 
                 if (isset($maskedSet[$cid])) {
@@ -207,7 +220,11 @@ class DatasetBuilderService
             $rawSubsCount = $form->submissions()->where('status_validasi', 'mentah')->count();
             $issuesMap = $quality->inspectSubmissions($form, $validSubs);
             $dirtyValid = collect($issuesMap)->contains(fn (array $issues): bool => ! empty($issues));
-            $fields = $form->fields ?? [];
+            $droppedSet = array_flip($form->droppedColumns());
+            $fields = array_values(array_filter(
+                $form->fields ?? [],
+                fn (array $fl): bool => ! isset($droppedSet[(string) ($fl['id'] ?? '')])
+            ));
 
             $numericFields = array_values(array_filter(
                 $fields,
@@ -259,7 +276,7 @@ class DatasetBuilderService
                 'fields' => $fields,
                 'numericFields' => $numericFields,
                 'groupableFields' => $groupableFields,
-                'sourceCols' => $form->sourceCols(),
+                'sourceCols' => $form->sourceCols(true),
                 'dirty' => $dirtyValid,
                 'subs' => $validSubs->map(fn (FormSubmission $s): array => [
                     'nama' => $s->user?->name ?? '-',

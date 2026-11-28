@@ -72,7 +72,7 @@
                 </span>
             </div>
             <p class="mt-2.5 text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{{ $dataset->tahun }}</p>
-            <p class="mt-0.5 text-xs text-[#475569]">Semester {{ $dataset->periode }} · {{ $dataset->format }}</p>
+            <p class="mt-0.5 text-xs text-[#475569]">{{ $dataset->periodCategoryLabel() }} · Semester {{ $dataset->periode }} · {{ $dataset->format }}</p>
         </div>
 
         <div class="wd-bento p-4 sm:p-5">

@@ -300,7 +300,8 @@ class CollectedDataController extends Controller
             ->orderByDesc('waktu_pengisian')
             ->get();
 
-        $sourceCols = $dataForm->sourceCols();
+        $droppedSet = array_flip($dataForm->droppedColumns());
+        $sourceCols = $dataForm->sourceCols(true);
         $cols = array_merge(
             array_map(fn (array $c): string => $c['label'], $sourceCols),
             ['Status Validasi']
@@ -314,6 +315,9 @@ class CollectedDataController extends Controller
                 $sub->submittedFormatted(),
             ];
             foreach ($dataForm->fields ?? [] as $field) {
+                if (isset($droppedSet[(string) ($field['id'] ?? '')])) {
+                    continue;
+                }
                 $row[] = (string) ($sub->values[$field['id']] ?? '');
             }
             $row[] = $sub->status_validasi;
@@ -524,8 +528,9 @@ class CollectedDataController extends Controller
 
         $validated = $request->validate([
             'field_code' => ['required', 'string', 'max:60'],
-            'strategy' => ['required', 'in:mean,median,mode,constant,reject_missing'],
+            'strategy' => ['required', 'in:flag_missing,mark_na,mean,median,ffill,mode,constant,reject_missing,drop_rows,drop_column'],
             'custom_value' => ['nullable', 'string', 'max:500'],
+            'include_na' => ['nullable', 'boolean'],
         ]);
 
         $res = $preprocessing->imputeColumn(
@@ -533,18 +538,121 @@ class CollectedDataController extends Controller
             $request->user()->id,
             $validated['field_code'],
             $validated['strategy'],
-            $validated['custom_value'] ?? null
+            $validated['custom_value'] ?? null,
+            $request->boolean('include_na')
         );
 
-        if (! $res['ok']) {
-            return redirect()
-                ->route('panel.preprocessing', ['form' => $dataForm->code])
-                ->with('error', $res['message']);
-        }
+        $flashType = $res['ok'] ? ($res['affected'] > 0 ? 'success' : 'info') : 'error';
 
         return redirect()
-            ->route('panel.preprocessing', ['form' => $dataForm->code])
-            ->with('success', $res['message']);
+            ->route('panel.preprocessing.show', $dataForm->code)
+            ->with($flashType, $res['message']);
+    }
+
+    public function restoreColumnBatch(
+        Request $request,
+        DataForm $dataForm,
+        DataPreprocessingService $preprocessing
+    ): RedirectResponse {
+        if ($dataForm->isOpen()) {
+            return redirect()
+                ->route('panel.preprocessing')
+                ->with('error', $this->openFormBlockMessage($dataForm));
+        }
+
+        $validated = $request->validate([
+            'field_code' => ['required', 'string', 'max:60'],
+            'kind' => ['required', 'in:dropped,flagged'],
+        ]);
+
+        $res = $preprocessing->restoreColumnState(
+            $dataForm,
+            $request->user()->id,
+            $validated['field_code'],
+            $validated['kind']
+        );
+
+        return redirect()
+            ->route('panel.preprocessing.show', $dataForm->code)
+            ->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function replaceValueBatch(
+        Request $request,
+        DataForm $dataForm,
+        DataPreprocessingService $preprocessing
+    ): RedirectResponse {
+        if ($dataForm->isOpen()) {
+            return redirect()
+                ->route('panel.preprocessing')
+                ->with('error', $this->openFormBlockMessage($dataForm));
+        }
+
+        $validated = $request->validate([
+            'field_code' => ['required', 'string', 'max:60'],
+            'from_value' => ['required', 'string', 'max:500'],
+            'to_value' => ['required', 'string', 'max:500'],
+        ]);
+
+        $res = $preprocessing->replaceColumnValue(
+            $dataForm,
+            $request->user()->id,
+            $validated['field_code'],
+            $validated['from_value'],
+            $validated['to_value']
+        );
+
+        $flashType = $res['ok'] ? ($res['affected'] > 0 ? 'success' : 'info') : 'error';
+
+        return redirect()
+            ->route('panel.preprocessing.show', $dataForm->code)
+            ->with($flashType, $res['message']);
+    }
+
+    public function winsorizeBatch(
+        Request $request,
+        DataForm $dataForm,
+        DataPreprocessingService $preprocessing
+    ): RedirectResponse {
+        if ($dataForm->isOpen()) {
+            return redirect()
+                ->route('panel.preprocessing')
+                ->with('error', $this->openFormBlockMessage($dataForm));
+        }
+
+        $validated = $request->validate([
+            'field_code' => ['required', 'string', 'max:60'],
+        ]);
+
+        $res = $preprocessing->winsorizeColumn(
+            $dataForm,
+            $request->user()->id,
+            $validated['field_code']
+        );
+
+        $flashType = $res['ok'] ? ($res['affected'] > 0 ? 'success' : 'info') : 'error';
+
+        return redirect()
+            ->route('panel.preprocessing.show', $dataForm->code)
+            ->with($flashType, $res['message']);
+    }
+
+    public function exportTransformedCsv(
+        DataForm $dataForm,
+        DataPreprocessingService $preprocessing,
+        SpreadsheetExportService $exporter
+    ): StreamedResponse {
+        $dataForm->loadMissing('kolomFormulir');
+        $activeSubs = $dataForm->submissions()
+            ->with(['user', 'dataIsian.kolomFormulir'])
+            ->where('status_validasi', '!=', 'ditolak')
+            ->orderBy('waktu_pengisian')
+            ->orderBy('id')
+            ->get();
+
+        $transformed = $preprocessing->buildTransformedExport($dataForm, $activeSubs);
+
+        return $exporter->downloadCsv($dataForm->judul.' - Siap Data Mining', $transformed['cols'], $transformed['rows']);
     }
 
     public function runStandardBatch(

@@ -65,11 +65,93 @@ function numericCols(rows, cols) {
         .filter((i) => rows.every((r) => parseNum(r[i]) !== null));
 }
 
+function isNaLike(v) {
+    if (v === null || v === undefined) return true;
+    const clean = String(v).trim().toLowerCase();
+    if (!clean || clean === '-' || clean === 'n/a' || clean === 'na' || clean === 'null' || clean === 'tidak berlaku (n/a)' || clean === 'kosong (missing)') {
+        return true;
+    }
+    return clean.startsWith('n/a') || clean.startsWith('tidak berlaku');
+}
+
 function series(rows, labelCol, valueCol) {
     if (!Array.isArray(rows)) return [];
     return rows.map((r) => ({
         n: String(r[labelCol] ?? ''),
         v: parseNum(r[valueCol]) ?? 0,
+    }));
+}
+
+function buildSeries(rows, labelCol, valueCol, aggregation = 'auto', excludeNa = true) {
+    if (!Array.isArray(rows) || !rows.length) return [];
+
+    const lCol = Number(labelCol) || 0;
+    const vCol = Number(valueCol);
+    const agg = aggregation || (vCol < 0 ? 'count' : 'auto');
+
+    if (Number.isNaN(vCol) || vCol < 0 || agg === 'count') {
+        const counts = new Map();
+        rows.forEach((r) => {
+            const rawLabel = r?.[lCol];
+            let label;
+            if (isNaLike(rawLabel)) {
+                if (excludeNa) return;
+                label = 'Tidak diisi / N/A';
+            } else {
+                label = String(rawLabel).trim();
+            }
+            counts.set(label, (counts.get(label) || 0) + 1);
+        });
+        return Array.from(counts.entries())
+            .map(([n, v], idx) => ({ n, v, idx }))
+            .sort((a, b) => (b.v === a.v ? a.idx - b.idx : b.v - a.v))
+            .map(({ n, v }) => ({ n, v }));
+    }
+
+    const pairs = [];
+    rows.forEach((r) => {
+        const rawLabel = r?.[lCol];
+        const rawVal = r?.[vCol];
+        if (excludeNa && (isNaLike(rawLabel) || isNaLike(rawVal))) return;
+
+        const label = isNaLike(rawLabel) ? 'Tidak diisi / N/A' : String(rawLabel).trim();
+        const num = parseNum(rawVal);
+        if (num === null) {
+            if (excludeNa) return;
+            pairs.push({ n: label, v: 0 });
+        } else {
+            pairs.push({ n: label, v: num });
+        }
+    });
+
+    if (!pairs.length) return [];
+
+    let effectiveAgg = agg;
+    if (effectiveAgg === 'auto') {
+        const uniq = new Set(pairs.map((p) => p.n));
+        effectiveAgg = uniq.size < pairs.length ? 'sum' : 'none';
+    }
+
+    const cleanNum = (num) => {
+        if (Math.abs(num - Math.round(num)) < 0.00001) return Math.round(num);
+        return Math.round(num * 100) / 100;
+    };
+
+    if (effectiveAgg === 'none') {
+        return pairs.map((p) => ({ n: p.n, v: cleanNum(p.v) }));
+    }
+
+    const grouped = new Map();
+    pairs.forEach((p) => {
+        if (!grouped.has(p.n)) grouped.set(p.n, { sum: 0, count: 0 });
+        const cur = grouped.get(p.n);
+        cur.sum += p.v;
+        cur.count += 1;
+    });
+
+    return Array.from(grouped.entries()).map(([n, stat]) => ({
+        n,
+        v: cleanNum(effectiveAgg === 'avg' ? stat.sum / Math.max(1, stat.count) : stat.sum),
     }));
 }
 
@@ -86,7 +168,9 @@ function fmtCompact(val) {
     if (Math.abs(num) >= 10000) {
         return `${(num / 1000).toFixed(1).replace('.', ',')} rb`;
     }
-    return num.toLocaleString('id-ID');
+    return Number.isInteger(num)
+        ? num.toLocaleString('id-ID')
+        : num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 }
 
 function shortLabel(text, max = 9) {
@@ -182,61 +266,73 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
     }
 
     if (kind === 'bar') {
-        const padL = 34;
-        const padR = 14;
-        const padT = 14;
+        const padL = 42;
+        const padR = 16;
+        const padT = 22;
         const n = data.length;
-        const showX = n <= 7;
-        const padB = showX ? 24 : 10;
+        const showX = n <= 8;
+        const padB = showX ? 30 : 12;
         const maxVal = Math.max(...data.map((d) => Number(d.v) || 0), 1);
-        const usableW = width - padL - padR;
-        const gap = Math.min(12, Math.max(3, Math.floor(usableW / (n * 3.5))));
-        const barW = Math.max((usableW - (n - 1) * gap) / n, 4);
-        const viewW = Math.max(width, padL + padR + n * barW + Math.max(0, n - 1) * gap);
-        const plotH = height - padT - padB;
+        const usableW = Math.max(80, width - padL - padR);
+        const gap = n <= 3 ? 22 : Math.min(14, Math.max(4, Math.floor(usableW / (n * 3.5))));
+        const rawBarW = (usableW - (n - 1) * gap) / n;
+        const barW = Math.min(64, Math.max(rawBarW, 4));
+        const totalBarsW = n * barW + Math.max(0, n - 1) * gap;
+        const viewW = Math.max(width, padL + padR + totalBarsW);
+        const startX = totalBarsW < usableW ? padL + (usableW - totalBarsW) / 2 : padL;
+        const plotH = Math.max(40, height - padT - padB);
 
-        const gridLines = [0, 0.5, 1]
+        const ticks = maxVal <= 2 ? [0, 1] : [0, 0.5, 1];
+        const gridLines = ticks
             .map((t) => {
                 const gy = padT + t * plotH;
                 const val = maxVal * (1 - t);
-                const label = t === 1 ? '0' : fmtCompact(Math.round(val));
+                const label = t === 1 ? '0' : fmtCompact(maxVal >= 4 ? Math.round(val) : Math.round(val * 10) / 10);
                 return `
                     <line x1="${padL}" y1="${gy}" x2="${viewW - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 5}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(label)}</text>
+                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(label)}</text>
                 `;
             })
             .join('');
 
         let tracks = '';
         let rects = '';
+        let valLabels = '';
         let xLabels = '';
+        const labelLimit = n <= 3 ? 20 : n <= 5 ? 13 : 9;
+
         data.forEach((d, i) => {
             const val = Math.max(0, Number(d.v) || 0);
             const barH = Math.max((val / maxVal) * plotH, val > 0 ? 4 : 0);
-            const x = padL + i * (barW + gap);
+            const x = startX + i * (barW + gap);
             const y = height - padB - barH;
             const color = pal[i % pal.length];
             const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
-            tracks += `<rect x="${x}" y="${padT}" width="${barW}" height="${plotH}" rx="4" fill="#f1f5f9" />`;
-            rects += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" ry="4" fill="${color}" class="transition-opacity hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
+            tracks += `<rect x="${x}" y="${padT}" width="${barW}" height="${plotH}" rx="5" fill="#f1f5f9" />`;
+            rects += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="5" ry="5" fill="${color}" class="transition-opacity hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
+            if (n <= 10) {
+                valLabels += `<text x="${x + barW / 2}" y="${Math.max(12, y - 5)}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(val))}</text>`;
+            }
             if (showX) {
-                xLabels += `<text x="${x + barW / 2}" y="${height - 7}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(d.n, 8))}</text>`;
+                xLabels += `<text x="${x + barW / 2}" y="${height - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(d.n, labelLimit))}</text>`;
             }
         });
 
-        return `<svg viewBox="0 0 ${viewW} ${height}" class="h-full w-full">${tracks}${gridLines}${rects}${xLabels}</svg>`;
+        return `<svg viewBox="0 0 ${viewW} ${height}" class="h-full w-full">${tracks}${gridLines}${rects}${valLabels}${xLabels}</svg>`;
     }
 
     if (kind === 'hbar') {
-        const padY = 10;
-        const padL = 12;
-        const padR = 44;
-        const maxVal = Math.max(...data.map((d) => Number(d.v) || 0), 1);
         const n = data.length;
-        const gap = n > 14 ? 2.5 : n > 8 ? 5 : 8;
-        const barH = Math.max((height - 2 * padY - (n - 1) * gap) / n, 3);
-        const viewH = Math.max(height, 2 * padY + n * barH + Math.max(0, n - 1) * gap);
-        const plotW = width - padL - padR;
+        const padY = 12;
+        const padL = n <= 12 ? Math.min(126, Math.max(78, Math.round(width * 0.34))) : 14;
+        const padR = 46;
+        const maxVal = Math.max(...data.map((d) => Number(d.v) || 0), 1);
+        const gap = n > 14 ? 3 : n > 8 ? 6 : 10;
+        const barH = Math.min(26, Math.max((height - 2 * padY - (n - 1) * gap) / n, 4));
+        const contentH = 2 * padY + n * barH + Math.max(0, n - 1) * gap;
+        const viewH = Math.max(height, contentH);
+        const topOffset = contentH < height ? padY + (height - contentH) / 2 : padY;
+        const plotW = Math.max(60, width - padL - padR);
 
         const gridLines = [0, 0.5, 1]
             .map((t) => {
@@ -248,44 +344,47 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
         let tracks = '';
         let rects = '';
         let labels = '';
+        let catLabels = '';
         data.forEach((d, i) => {
             const val = Math.max(0, Number(d.v) || 0);
             const barW = Math.max((val / maxVal) * plotW, val > 0 ? 4 : 0);
-            const y = padY + i * (barH + gap);
-            const r = barH < 6 ? 2 : 4;
+            const y = topOffset + i * (barH + gap);
+            const r = barH < 6 ? 2 : 5;
             const color = pal[i % pal.length];
             const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
             tracks += `<rect x="${padL}" y="${y}" width="${plotW}" height="${barH}" rx="${r}" fill="#f1f5f9" />`;
             rects += `<rect x="${padL}" y="${y}" width="${barW}" height="${barH}" rx="${r}" ry="${r}" fill="${color}" class="transition-opacity hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
-            if (n <= 10) {
-                labels += `<text x="${padL + plotW + 6}" y="${y + barH / 2 + 3}" font-size="10" font-weight="600" fill="#334155">${escapeAttr(fmtCompact(val))}</text>`;
+            if (n <= 12) {
+                catLabels += `<text x="${padL - 8}" y="${y + barH / 2 + 3.5}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(d.n, 16))}</text>`;
+                labels += `<text x="${padL + plotW + 6}" y="${y + barH / 2 + 3.5}" font-size="10" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(val))}</text>`;
             }
         });
 
-        return `<svg viewBox="0 0 ${width} ${viewH}" class="h-full w-full">${tracks}${gridLines}${rects}${labels}</svg>`;
+        return `<svg viewBox="0 0 ${width} ${viewH}" class="h-full w-full">${tracks}${gridLines}${rects}${catLabels}${labels}</svg>`;
     }
 
     if (kind === 'line') {
-        const padL = 36;
-        const padR = 16;
-        const padT = 16;
-        const padB = 24;
+        const padL = 42;
+        const padR = 18;
+        const padT = 22;
+        const padB = 28;
         const vals = data.map((d) => Number(d.v) || 0);
         const maxVal = Math.max(...vals);
         const minVal = Math.min(...vals);
         const n = data.length;
         const range = maxVal - minVal || 1;
-        const plotW = width - padL - padR;
-        const plotH = height - padT - padB;
+        const plotW = Math.max(60, width - padL - padR);
+        const plotH = Math.max(40, height - padT - padB);
         const gradId = `sd-lg-${Math.random().toString(36).slice(2, 9)}`;
 
         const gridLines = [0, 0.5, 1]
             .map((t) => {
                 const gy = padT + t * plotH;
                 const val = maxVal === minVal ? maxVal : maxVal - t * range;
+                const displayVal = range >= 4 ? Math.round(val) : Math.round(val * 10) / 10;
                 return `
                     <line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 5}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(fmtCompact(Math.round(val)))}</text>
+                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(fmtCompact(displayVal))}</text>
                 `;
             })
             .join('');
@@ -305,17 +404,23 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             ? `${pts[0].x},${baselineY} ${polyPoints} ${pts[pts.length - 1].x},${baselineY}`
             : '';
 
-        const xLabels = n > 1
-            ? `
-                <text x="${pts[0].x}" y="${height - 6}" text-anchor="start" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(pts[0].n, 10))}</text>
-                <text x="${pts[pts.length - 1].x}" y="${height - 6}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(pts[pts.length - 1].n, 10))}</text>
-            `
-            : `<text x="${pts[0].x}" y="${height - 6}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(pts[0].n, 12))}</text>`;
+        const xLabels = n <= 6
+            ? pts.map((p, idx) => {
+                const anchor = idx === 0 && n > 2 ? 'start' : idx === n - 1 && n > 2 ? 'end' : 'middle';
+                return `<text x="${p.x}" y="${height - 8}" text-anchor="${anchor}" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(p.n, n <= 3 ? 16 : 9))}</text>`;
+            }).join('')
+            : `
+                <text x="${pts[0].x}" y="${height - 8}" text-anchor="start" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[0].n, 12))}</text>
+                <text x="${pts[pts.length - 1].x}" y="${height - 8}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[pts.length - 1].n, 12))}</text>
+            `;
 
         const circles = pts
             .map((p) => {
                 const tip = escapeAttr(`${p.n}: ${p.v.toLocaleString('id-ID')}`);
-                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>`;
+                const label = n <= 7
+                    ? `<text x="${p.x}" y="${Math.max(12, p.y - 8)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(p.v))}</text>`
+                    : '';
+                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>${label}`;
             })
             .join('');
 
@@ -337,24 +442,26 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
     }
 
     if (kind === 'area') {
-        const padL = 36;
-        const padR = 16;
-        const padT = 16;
-        const padB = 24;
+        const padL = 42;
+        const padR = 18;
+        const padT = 22;
+        const padB = 28;
         const vals = data.map((d) => Math.max(0, Number(d.v) || 0));
         const maxVal = Math.max(...vals, 1);
         const n = data.length;
-        const plotW = width - padL - padR;
-        const plotH = height - padT - padB;
+        const plotW = Math.max(60, width - padL - padR);
+        const plotH = Math.max(40, height - padT - padB);
         const gradId = `sd-ag-${Math.random().toString(36).slice(2, 9)}`;
 
-        const gridLines = [0, 0.5, 1]
+        const ticks = maxVal <= 2 ? [0, 1] : [0, 0.5, 1];
+        const gridLines = ticks
             .map((t) => {
                 const gy = padT + t * plotH;
                 const val = maxVal * (1 - t);
+                const label = t === 1 ? '0' : fmtCompact(maxVal >= 4 ? Math.round(val) : Math.round(val * 10) / 10);
                 return `
                     <line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 5}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(t === 1 ? '0' : fmtCompact(Math.round(val)))}</text>
+                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(label)}</text>
                 `;
             })
             .join('');
@@ -373,16 +480,22 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             : '';
 
         const xLabels = n <= 6
-            ? pts.map((p) => `<text x="${p.x}" y="${height - 6}" text-anchor="middle" font-size="9" font-weight="600" fill="#475569">${escapeAttr(shortLabel(p.n, 8))}</text>`).join('')
+            ? pts.map((p, idx) => {
+                const anchor = idx === 0 && n > 2 ? 'start' : idx === n - 1 && n > 2 ? 'end' : 'middle';
+                return `<text x="${p.x}" y="${height - 8}" text-anchor="${anchor}" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(p.n, n <= 3 ? 16 : 9))}</text>`;
+            }).join('')
             : `
-                <text x="${pts[0].x}" y="${height - 6}" text-anchor="start" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(pts[0].n, 10))}</text>
-                <text x="${pts[pts.length - 1].x}" y="${height - 6}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(shortLabel(pts[pts.length - 1].n, 10))}</text>
+                <text x="${pts[0].x}" y="${height - 8}" text-anchor="start" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[0].n, 12))}</text>
+                <text x="${pts[pts.length - 1].x}" y="${height - 8}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[pts.length - 1].n, 12))}</text>
             `;
 
         const circles = pts
             .map((p) => {
                 const tip = escapeAttr(`${p.n}: ${p.v.toLocaleString('id-ID')}`);
-                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>`;
+                const label = n <= 7
+                    ? `<text x="${p.x}" y="${Math.max(12, p.y - 8)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(p.v))}</text>`
+                    : '';
+                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>${label}`;
             })
             .join('');
 
@@ -406,7 +519,7 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
     if (kind === 'radar') {
         const cx = width / 2;
         const cy = height / 2;
-        const R = Math.min(width, height) / 2 - 22;
+        const R = Math.max(24, Math.min(width, height) / 2 - 30);
         const vals = data.map((d) => Math.max(0, Number(d.v) || 0));
         const maxVal = Math.max(...vals, 1);
         const n = data.length;
@@ -428,6 +541,7 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
 
         let axes = '';
         let dots = '';
+        let axisLabels = '';
         const pts = data.map((d, i) => {
             const val = Math.max(0, Number(d.v) || 0);
             const r = (val / maxVal) * R;
@@ -436,7 +550,11 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             const py = cy + r * Math.sin(angle);
             const ax = cx + R * Math.cos(angle);
             const ay = cy + R * Math.sin(angle);
+            const lx = cx + (R + 14) * Math.cos(angle);
+            const ly = cy + (R + 14) * Math.sin(angle) + 3;
+            const anchor = Math.cos(angle) > 0.2 ? 'start' : Math.cos(angle) < -0.2 ? 'end' : 'middle';
             axes += `<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#e2e8f0" stroke-width="1" />`;
+            axisLabels += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="9" font-weight="600" fill="#475569">${escapeAttr(shortLabel(d.n, 11))}</text>`;
             const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
             dots += `<circle cx="${px}" cy="${py}" r="4" fill="${pal[0]}" stroke="#ffffff" stroke-width="1.5" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>`;
             return `${px},${py}`;
@@ -448,6 +566,7 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
                 ${axes}
                 <polygon points="${pts.join(' ')}" fill="${pal[1] || pal[0]}" fill-opacity="0.24" stroke="${pal[0]}" stroke-width="2" />
                 ${dots}
+                ${axisLabels}
             </svg>
         `;
     }
@@ -456,11 +575,14 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
 }
 
 window.SatuDataCharts = {
+    __v2: true,
     palettes,
     kinds,
     parseNum,
+    isNaLike,
     numericCols,
     series,
+    buildSeries,
     fmtPct,
     escapeHtml: escapeAttr,
     renderSvg,
@@ -522,7 +644,11 @@ window.initDataScene = function initDataScene(el) {
     const variant = el.getAttribute('data-scene') || 'orbit';
     const isWaliVariant = variant === 'walidata-pipeline' || variant === 'walidata-header';
     const load = () => {
-        if (isWaliVariant) {
+        if (variant === 'login-actors') {
+            import('./login-stage.js')
+                .then(({ mountLoginStage }) => mountLoginStage(el))
+                .catch(() => {});
+        } else if (isWaliVariant) {
             import('./walidata-stage.js')
                 .then(({ mountWaliDataScene }) => mountWaliDataScene(el, variant))
                 .catch(() => {});
@@ -548,24 +674,6 @@ window.initDataScene = function initDataScene(el) {
 window.initLucide = function initLucide() {
     if (window.lucide) {
         window.lucide.createIcons();
-    }
-};
-
-window.toggleSceneMotion = function toggleSceneMotion(btn) {
-    const paused = !(window.__sdMotionPaused === true);
-    window.__sdMotionPaused = paused;
-    window.dispatchEvent(new CustomEvent('sd:motion-toggle', { detail: { paused } }));
-
-    document.querySelectorAll('[data-motion-toggle]').forEach((el) => {
-        el.setAttribute('aria-pressed', paused ? 'true' : 'false');
-        const label = el.querySelector('[data-motion-label]');
-        if (label) {
-            label.textContent = paused ? 'Putar latar 3D' : 'Jeda latar 3D';
-        }
-    });
-
-    if (btn) {
-        btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     }
 };
 
@@ -691,4 +799,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initRevealAndCountUp();
     initTooltips();
     document.querySelectorAll('[data-scene]').forEach((el) => window.initDataScene(el));
+    const altoRoot = document.querySelector('[data-beranda-alto]');
+    if (altoRoot) {
+        import('./beranda-alto.js')
+            .then((mod) => mod.mountBerandaAlto(altoRoot))
+            .catch(() => {});
+    }
 });
