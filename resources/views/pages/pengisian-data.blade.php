@@ -11,13 +11,13 @@
 
 <main class="bg-white" x-data="pengisianDataManager()">
     <!-- Header Pengisian Data (UNUSA Royal Blue + Three.js Orbit) -->
-    <section class="sd-royal-hero sd-royal-hero-fade relative isolate overflow-hidden px-4 pt-24 pb-20 text-white sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
+    <section class="sd-royal-hero sd-royal-hero-fade relative isolate overflow-hidden px-4 pt-24 pb-16 text-white sm:px-6 sm:pt-28 sm:pb-20 lg:px-10 xl:px-12">
         <div data-scene="orbit"
              aria-hidden="true"
              class="pointer-events-none absolute inset-y-3 right-4 hidden w-[44%] opacity-85 md:block lg:right-10 lg:w-[42%] lg:opacity-95"
              style="mask-image: radial-gradient(closest-side, #000 66%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 98%);"></div>
 
-        <div class="relative z-10 flex flex-col gap-7 md:w-[60%] lg:min-h-72 lg:justify-between">
+        <div class="relative z-10 flex flex-col justify-center md:w-[60%] lg:min-h-[210px]">
             <div>
                 <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
                     <a href="{{ route('beranda') }}" class="sd-focus-dark transition hover:text-white">{{ $t('Beranda', 'Home') }}</a>
@@ -32,27 +32,12 @@
                 <h1 class="mt-3 max-w-2xl text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
                     {{ $t('Pilih dan isi', 'Choose and complete') }} <span class="sd-royal-accent-text">{{ $t('formulir pengumpulan data', 'your data form') }}</span>
                 </h1>
-                <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
+                <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-sky-100/90 sm:text-[15px]">
                     {{ $t(
-                        'Pilih formulir yang tersedia untuk mulai mengisi data. Setiap kiriman otomatis tercatat dan divalidasi oleh Wali Data.',
-                        'Select an available form to submit your data. Every submission is automatically tracked and validated by the Data Steward.'
+                        'Daftar formulir pengumpulan data resmi yang sedang dibuka untuk mahasiswa dan dosen Sistem Informasi UNUSA.',
+                        'Official data collection forms currently open for students and lecturers of UNUSA Information Systems.'
                     ) }}
                 </p>
-            </div>
-
-            <div class="grid max-w-lg grid-cols-3 gap-3">
-                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
-                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Form aktif', 'Active forms') }}</p>
-                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-white" data-countup="{{ $activeCount }}">{{ $activeCount }}</p>
-                </div>
-                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
-                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Kategori', 'Categories') }}</p>
-                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#7DD3FC]" data-countup="{{ $categoriesCount }}">{{ $categoriesCount }}</p>
-                </div>
-                <div class="sd-royal-glass rounded-2xl px-4 py-3.5">
-                    <p class="text-[11px] font-semibold text-sky-100/85">{{ $t('Mahasiswa', 'Students') }}</p>
-                    <p class="mt-1 text-2xl font-extrabold tabular-nums text-emerald-300" data-countup="{{ $mhsCount }}">{{ $mhsCount }}</p>
-                </div>
             </div>
         </div>
     </section>

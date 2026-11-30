@@ -27,7 +27,7 @@
              class="pointer-events-none absolute inset-0 opacity-65"
              style="mask-image: radial-gradient(ellipse at top right, #000 48%, transparent 94%); -webkit-mask-image: radial-gradient(ellipse at top right, #000 48%, transparent 94%);"></div>
 
-        <div class="relative z-10 w-full px-4 pt-24 pb-20 sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
+        <div class="relative z-10 w-full px-4 pt-24 pb-16 sm:px-6 sm:pt-28 sm:pb-20 lg:px-10 xl:px-12">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="max-w-3xl">
                     <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
@@ -38,10 +38,10 @@
                     <h1 class="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
                         Dashboard <span class="sd-royal-accent-text">Sistem Informasi</span>
                     </h1>
-                    <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
+                    <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-sky-100/90 sm:text-[15px]">
                         {{ $t(
-                            'Indikator kinerja tridharma, sumber daya, dan mutu Program Studi Sistem Informasi UNUSA. Ubah parameter maupun tipe grafik langsung di setiap kartu.',
-                            'Tridharma performance indicators, resources, and quality assurance for UNUSA Information Systems. Switch parameters or chart types directly on each card.'
+                            'Ringkasan visual indikator kinerja dan capaian Program Studi Sistem Informasi UNUSA.',
+                            'Visual summary of performance indicators and achievements of the UNUSA Information Systems Study Program.'
                         ) }}
                     </p>
                 </div>
@@ -53,75 +53,6 @@
                     </a>
                 </div>
             </div>
-
-            <!-- 4 Kartu KPI Glassmorphic + Navigasi Seksi Cepat -->
-            <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-                <div class="sd-royal-glass rounded-2xl p-4">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Indikator Inti', 'Core Indicators') }}</span>
-                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-[#7DD3FC]">
-                            <i data-lucide="gauge" class="h-4 w-4" aria-hidden="true"></i>
-                        </span>
-                    </div>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['metricCards'] }}</p>
-                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Akademik & Non-Akademik', 'Academic & Non-Academic') }}</p>
-                </div>
-
-                <div class="sd-royal-glass rounded-2xl p-4">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Visualisasi Pilihan', 'Featured Charts') }}</span>
-                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-indigo-400/20 text-indigo-200">
-                            <i data-lucide="bar-chart-3" class="h-4 w-4" aria-hidden="true"></i>
-                        </span>
-                    </div>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['featuredCharts'] }}</p>
-                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Grafik interaktif tayang', 'Live interactive charts') }}</p>
-                </div>
-
-                <div class="sd-royal-glass rounded-2xl p-4">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Dataset Publik', 'Public Datasets') }}</span>
-                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/20 text-emerald-300">
-                            <i data-lucide="table-2" class="h-4 w-4" aria-hidden="true"></i>
-                        </span>
-                    </div>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['publicDatasets'] }}</p>
-                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Terbuka untuk diunduh', 'Open for download') }}</p>
-                </div>
-
-                <div class="sd-royal-glass rounded-2xl p-4">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Kategori Data', 'Data Categories') }}</span>
-                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-200">
-                            <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
-                        </span>
-                    </div>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">{{ $summaryStats['categories'] }}</p>
-                    <p class="mt-0.5 text-[11px] text-sky-100/75">{{ $t('Domain data aktif', 'Active data domains') }}</p>
-                </div>
-            </div>
-
-            @if(! empty($vizList) || $summaryStats['metricCards'] > 0)
-                <nav aria-label="{{ $t('Loncat ke seksi', 'Jump to section') }}" class="mt-5 flex flex-wrap items-center gap-2">
-                    <span class="mr-1 text-[11px] font-bold tracking-wider text-sky-100/75 uppercase">{{ $t('Lompat cepat:', 'Quick jump:') }}</span>
-                    @if(! empty($vizList))
-                        <a href="#visualisasi-pilihan" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
-                            <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
-                            {{ $t('Visualisasi Prodi', 'Featured Charts') }}
-                        </a>
-                    @endif
-                    @if($summaryStats['metricCards'] > 0)
-                        <a href="#seksi-akademik" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
-                            <span class="h-1.5 w-1.5 rounded-full bg-[#7DD3FC]" aria-hidden="true"></span>
-                            {{ $t('A. Akademik', 'A. Academic') }}
-                        </a>
-                        <a href="#seksi-non-akademik" class="sd-focus-dark inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white transition hover:border-sky-300/60 hover:bg-white/18">
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true"></span>
-                            {{ $t('N. Non-Akademik', 'N. Non-Academic') }}
-                        </a>
-                    @endif
-                </nav>
-            @endif
         </div>
     </section>
 

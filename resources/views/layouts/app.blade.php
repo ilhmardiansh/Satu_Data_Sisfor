@@ -6,7 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Satu Data Sistem Informasi UNUSA')</title>
 
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="512x512" href="{{ asset('images/logo-satudata.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-satudata.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -19,23 +21,89 @@
 </head>
 @php
     $hasHeroTop = request()->routeIs('beranda', 'dashboard', 'dataset', 'berita', 'pengisian-data', 'tentang-kami');
+    $isTransparentLightTop = request()->routeIs('login');
+
+    $proximityNavItems = [
+        [
+            'key' => 'beranda',
+            'label' => $t('Beranda', 'Home'),
+            'href' => route('beranda'),
+            'active' => request()->routeIs('beranda'),
+            'submenuLabel' => $t('Submenu Beranda', 'Home submenu'),
+            'children' => [
+                ['label' => $t('Profil Program Studi', 'Study Program Profile'), 'href' => route('beranda').'#profil-prodi', 'icon' => 'compass'],
+                ['label' => $t('Berita Prodi', 'Program News'), 'href' => route('beranda').'#berita', 'icon' => 'newspaper'],
+                ['label' => $t('Prestasi Mahasiswa', 'Student Achievements'), 'href' => route('beranda').'#prestasi', 'icon' => 'award'],
+                ['label' => $t('Data Dosen', 'Lecturers'), 'href' => route('beranda').'#dosen', 'icon' => 'users'],
+                ['label' => $t('Kurikulum', 'Curriculum'), 'href' => route('beranda').'#kurikulum', 'icon' => 'book-open'],
+            ],
+        ],
+        [
+            'key' => 'dashboard',
+            'label' => 'Dashboard',
+            'href' => route('dashboard'),
+            'active' => request()->routeIs('dashboard'),
+        ],
+        [
+            'key' => 'dataset',
+            'label' => 'Dataset',
+            'href' => route('dataset'),
+            'active' => request()->routeIs('dataset*'),
+        ],
+        [
+            'key' => 'berita',
+            'label' => $t('Berita', 'News'),
+            'href' => route('berita'),
+            'active' => request()->routeIs('berita*'),
+        ],
+        [
+            'key' => 'pengisian-data',
+            'label' => $t('Pengisian Data', 'Data Submission'),
+            'href' => route('pengisian-data'),
+            'active' => request()->routeIs('pengisian-data'),
+        ],
+        [
+            'key' => 'tentang-kami',
+            'label' => $t('Tentang kami', 'About us'),
+            'href' => route('tentang-kami'),
+            'active' => request()->routeIs('tentang-kami'),
+            'submenuLabel' => $t('Submenu Tentang kami', 'About us submenu'),
+            'children' => [
+                ['label' => $t('Sejarah Prodi', 'History'), 'href' => route('tentang-kami').'#sejarah', 'icon' => 'history'],
+                ['label' => $t('Visi & Misi', 'Vision & Mission'), 'href' => route('tentang-kami').'#tentang-prodi', 'icon' => 'target'],
+                ['label' => $t('Dosen Tetap', 'Lecturers'), 'href' => route('tentang-kami').'#dosen-prodi', 'icon' => 'graduation-cap'],
+                ['label' => $t('Detail Prodi', 'Program Details'), 'href' => route('tentang-kami').'#detail-prodi', 'icon' => 'building-2'],
+            ],
+        ],
+    ];
+
+    $proximityNavProps = [
+        'items' => $proximityNavItems,
+        'overHero' => $hasHeroTop,
+        'transparentLight' => $isTransparentLightTop,
+        'ariaLabel' => 'Menu utama',
+    ];
 @endphp
 <body class="flex min-h-screen flex-col bg-white text-ink antialiased selection:bg-sky-100 selection:text-benhur"
-      x-data="{ mobileOpen: false, berandaDrop: false, tentangDrop: false }"
-      @keydown.escape.window="mobileOpen = false; berandaDrop = false; tentangDrop = false">
+      x-data="{ mobileOpen: false }"
+      @keydown.escape.window="mobileOpen = false">
     <a href="#main-content" class="skip-link">{{ $t('Lewati ke konten utama', 'Skip to main content') }}</a>
 
     @unless(View::hasSection('hideHeader'))
     <!-- Top Header — Floating Frosted Glass Pills (Sunrock-style over Hero, Adaptive White on Scroll) -->
-    <header class="{{ $hasHeroTop ? 'fixed inset-x-0 top-0' : 'sticky top-0' }} z-40 transition-all duration-300"
-            x-data="{ scrolled: false, overHero: {{ $hasHeroTop ? 'true' : 'false' }} }"
+    <header class="{{ ($hasHeroTop || $isTransparentLightTop) ? 'fixed inset-x-0 top-0' : 'sticky top-0' }} z-40 transition-all duration-300"
+            x-data="{ scrolled: false, overHero: {{ $hasHeroTop ? 'true' : 'false' }}, transparentLight: {{ $isTransparentLightTop ? 'true' : 'false' }} }"
             @scroll.window="scrolled = window.scrollY > 36;"
-            :class="(overHero && !scrolled && !mobileOpen) ? 'bg-gradient-to-b from-[#0a1d3a]/45 via-[#0a1d3a]/15 to-transparent' : 'bg-white/90 shadow-[0_10px_30px_-16px_rgba(15,39,71,0.18)] backdrop-blur-xl'">
+            :class="(overHero && !scrolled && !mobileOpen) ? 'bg-gradient-to-b from-[#0a1d3a]/45 via-[#0a1d3a]/15 to-transparent' : ((transparentLight && !scrolled && !mobileOpen) ? 'bg-transparent' : 'bg-white/90 shadow-[0_10px_30px_-16px_rgba(15,39,71,0.18)] backdrop-blur-xl')">
         <div class="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('beranda') }}" class="group flex min-w-0 items-center gap-2.5">
-                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white shadow-xs transition-all duration-200 group-hover:scale-105 sm:h-9 sm:w-9"
-                      :class="(overHero && !scrolled && !mobileOpen) ? 'border border-white/25 bg-white/18 backdrop-blur-md' : 'bg-gradient-to-br from-[#00A6F4] via-[#0069A8] to-[#182654]'">
-                    <i data-lucide="database" class="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true"></i>
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-200 group-hover:scale-105 sm:h-10 sm:w-10"
+                      :class="(overHero && !scrolled && !mobileOpen) ? 'bg-white/95 p-1 shadow-sm ring-1 ring-white/40' : 'p-0.5'">
+                    <img src="{{ asset('images/logo-satudata.png') }}"
+                         alt="Logo Satu Data Sistem Informasi UNUSA"
+                         width="40"
+                         height="40"
+                         class="h-full w-full object-contain" />
                 </span>
                 <span class="min-w-0 leading-tight">
                     <span class="block truncate text-[13.5px] font-extrabold tracking-tight transition-colors sm:text-[15px]"
@@ -47,149 +115,33 @@
                 </span>
             </a>
 
-            <!-- Desktop Navigation: Floating Frosted Glass Pills -->
-            <nav class="hidden flex-1 items-center justify-center gap-1.5 lg:flex xl:gap-2" aria-label="Menu utama">
-                <div class="relative flex items-center"
-                     @mouseenter="berandaDrop = true"
-                     @mouseleave="berandaDrop = false"
-                     @click.outside="berandaDrop = false">
-                    <div class="flex items-center rounded-full transition-all duration-200"
-                         :class="{{ request()->routeIs('beranda') ? 'true' : 'false' }}
-                             ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                             : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                        <a href="{{ route('beranda') }}"
-                           class="flex items-center py-2 pr-1.5 pl-4 text-[13px] whitespace-nowrap xl:text-[13.5px]">
-                            {{ $t('Beranda', 'Home') }}
+            <!-- Desktop Navigation: Variable Font Cursor Proximity (React + Framer Motion) -->
+            <div id="sd-navbar-proximity-root"
+                 data-props='@json($proximityNavProps, JSON_HEX_APOS)'
+                 class="hidden flex-1 items-center justify-center lg:flex">
+                <nav class="flex flex-1 items-center justify-center gap-6 px-2 xl:gap-8" aria-label="Menu utama">
+                    @foreach($proximityNavItems as $navItem)
+                        <a href="{{ $navItem['href'] }}"
+                           @if($navItem['active']) aria-current="page" @endif
+                           class="relative inline-flex items-center py-2 text-[14px] whitespace-nowrap transition-colors xl:text-[14.5px]"
+                           :class="{{ $navItem['active'] ? 'true' : 'false' }}
+                               ? ((overHero && !scrolled && !mobileOpen) ? 'font-bold text-white' : 'font-bold text-[#0069A8]')
+                               : ((overHero && !scrolled && !mobileOpen) ? 'font-normal text-white/85 hover:text-white' : 'font-normal text-[#475569] hover:text-[#0F2747]')">
+                            <span>{{ $navItem['label'] }}</span>
+                            @if($navItem['active'])
+                                <span aria-hidden="true"
+                                      class="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full"
+                                      :class="(overHero && !scrolled && !mobileOpen) ? 'bg-[#7DD3FC]' : 'bg-[#0069A8]'"></span>
+                            @endif
                         </a>
-                        <button type="button"
-                                @click="berandaDrop = !berandaDrop"
-                                :aria-expanded="berandaDrop"
-                                aria-label="{{ $t('Submenu Beranda', 'Home submenu') }}"
-                                class="grid h-[34px] w-7 place-items-center rounded-r-full pr-1">
-                            <i data-lucide="chevron-down" class="h-3.5 w-3.5 transition-transform duration-200" :class="{ 'rotate-180': berandaDrop }" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <div x-show="berandaDrop"
-                         x-cloak
-                         x-transition:enter="transition duration-150 ease-out"
-                         x-transition:enter-start="opacity-0 translate-y-1.5 scale-95"
-                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave="transition duration-100 ease-in"
-                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-                         class="absolute top-full left-1/2 z-50 w-64 -translate-x-1/2 pt-2.5">
-                        <div class="rounded-2xl border border-[#0F2747]/10 bg-white/96 p-1.5 shadow-xl shadow-slate-900/12 backdrop-blur-md">
-                            <a href="{{ route('beranda') }}#profil-prodi" @click="berandaDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="compass" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Profil Program Studi', 'Study Program Profile') }}</span>
-                            </a>
-                            <a href="{{ route('beranda') }}#berita" @click="berandaDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="newspaper" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Berita Prodi', 'Program News') }}</span>
-                            </a>
-                            <a href="{{ route('beranda') }}#prestasi" @click="berandaDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="award" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Prestasi Mahasiswa', 'Student Achievements') }}</span>
-                            </a>
-                            <a href="{{ route('beranda') }}#dosen" @click="berandaDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="users" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Data Dosen', 'Lecturers') }}</span>
-                            </a>
-                            <a href="{{ route('beranda') }}#kurikulum" @click="berandaDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="book-open" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Kurikulum', 'Curriculum') }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <a href="{{ route('dashboard') }}"
-                   class="flex items-center rounded-full px-4 py-2 text-[13px] whitespace-nowrap transition-all duration-200 xl:text-[13.5px]"
-                   :class="{{ request()->routeIs('dashboard') ? 'true' : 'false' }}
-                       ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                       : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                    Dashboard
-                </a>
-
-                <a href="{{ route('dataset') }}"
-                   class="flex items-center rounded-full px-4 py-2 text-[13px] whitespace-nowrap transition-all duration-200 xl:text-[13.5px]"
-                   :class="{{ request()->routeIs('dataset*') ? 'true' : 'false' }}
-                       ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                       : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                    Dataset
-                </a>
-
-                <a href="{{ route('berita') }}"
-                   class="flex items-center rounded-full px-4 py-2 text-[13px] whitespace-nowrap transition-all duration-200 xl:text-[13.5px]"
-                   :class="{{ request()->routeIs('berita*') ? 'true' : 'false' }}
-                       ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                       : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                    {{ $t('Berita', 'News') }}
-                </a>
-
-                <a href="{{ route('pengisian-data') }}"
-                   class="flex items-center rounded-full px-4 py-2 text-[13px] whitespace-nowrap transition-all duration-200 xl:text-[13.5px]"
-                   :class="{{ request()->routeIs('pengisian-data') ? 'true' : 'false' }}
-                       ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                       : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                    {{ $t('Pengisian Data', 'Data Submission') }}
-                </a>
-
-                <div class="relative flex items-center"
-                     @mouseenter="tentangDrop = true"
-                     @mouseleave="tentangDrop = false"
-                     @click.outside="tentangDrop = false">
-                    <div class="flex items-center rounded-full transition-all duration-200"
-                         :class="{{ request()->routeIs('tentang-kami') ? 'true' : 'false' }}
-                             ? ((overHero && !scrolled && !mobileOpen) ? 'bg-white font-bold text-[#0F2747] shadow-[0_6px_18px_-6px_rgba(6,18,40,0.45)]' : 'bg-[#0069A8] font-bold text-white shadow-xs')
-                             : ((overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 font-medium text-white/95 backdrop-blur-md hover:border-white/40 hover:bg-white/24 hover:text-white' : 'border border-[#0F2747]/10 bg-[#F1F6FC]/90 font-medium text-[#334155] hover:border-[#0069A8]/35 hover:bg-[#E4F0FA] hover:text-[#0F2747]')">
-                        <a href="{{ route('tentang-kami') }}"
-                           class="flex items-center py-2 pr-1.5 pl-4 text-[13px] whitespace-nowrap xl:text-[13.5px]">
-                            {{ $t('Tentang kami', 'About us') }}
-                        </a>
-                        <button type="button"
-                                @click="tentangDrop = !tentangDrop"
-                                :aria-expanded="tentangDrop"
-                                aria-label="{{ $t('Submenu Tentang kami', 'About us submenu') }}"
-                                class="grid h-[34px] w-7 place-items-center rounded-r-full pr-1">
-                            <i data-lucide="chevron-down" class="h-3.5 w-3.5 transition-transform duration-200" :class="{ 'rotate-180': tentangDrop }" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <div x-show="tentangDrop"
-                         x-cloak
-                         x-transition:enter="transition duration-150 ease-out"
-                         x-transition:enter-start="opacity-0 translate-y-1.5 scale-95"
-                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave="transition duration-100 ease-in"
-                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-                         class="absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-2.5">
-                        <div class="rounded-2xl border border-[#0F2747]/10 bg-white/96 p-1.5 shadow-xl shadow-slate-900/12 backdrop-blur-md">
-                            <a href="{{ route('tentang-kami') }}#sejarah" @click="tentangDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="history" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Sejarah Prodi', 'History') }}</span>
-                            </a>
-                            <a href="{{ route('tentang-kami') }}#tentang-prodi" @click="tentangDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="target" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Visi & Misi', 'Vision & Mission') }}</span>
-                            </a>
-                            <a href="{{ route('tentang-kami') }}#dosen-prodi" @click="tentangDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="graduation-cap" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Dosen Tetap', 'Lecturers') }}</span>
-                            </a>
-                            <a href="{{ route('tentang-kami') }}#detail-prodi" @click="tentangDrop = false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#45556C] transition-colors hover:bg-[#F0F9FF] hover:text-[#0069A8]">
-                                <i data-lucide="building-2" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                                <span>{{ $t('Detail Prodi', 'Program Details') }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </nav>
+                    @endforeach
+                </nav>
+            </div>
 
             <!-- Language & Account Frosted Pills -->
             <div class="hidden items-center gap-2 lg:flex xl:gap-2.5">
                 <div class="flex shrink-0 rounded-full p-0.5 text-xs font-semibold transition-all duration-200"
-                     :class="(overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 backdrop-blur-md' : 'border border-[#0F2747]/12 bg-[#F1F6FC]'"
+                     :class="(overHero && !scrolled && !mobileOpen) ? 'border border-white/22 bg-white/14 backdrop-blur-md' : ((transparentLight && !scrolled && !mobileOpen) ? 'border border-[#0F2747]/10 bg-white/55 backdrop-blur-md' : 'border border-[#0F2747]/12 bg-[#F1F6FC]')"
                      role="group"
                      aria-label="Bahasa">
                     <form action="{{ route('lang.switch', 'id') }}" method="POST">
@@ -232,7 +184,7 @@
             <button type="button"
                     @click="mobileOpen = !mobileOpen"
                     class="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all sm:min-h-[42px] sm:text-sm lg:hidden"
-                    :class="(overHero && !scrolled && !mobileOpen) ? 'border border-white/25 bg-white/16 text-white backdrop-blur-md hover:bg-white/25' : 'border border-[#0F2747]/14 bg-[#F1F6FC] text-[#0F2747] hover:border-[#0069A8]'"
+                    :class="(overHero && !scrolled && !mobileOpen) ? 'border border-white/25 bg-white/16 text-white backdrop-blur-md hover:bg-white/25' : ((transparentLight && !scrolled && !mobileOpen) ? 'border border-[#0F2747]/12 bg-white/60 text-[#0F2747] backdrop-blur-md hover:border-[#0069A8]' : 'border border-[#0F2747]/14 bg-[#F1F6FC] text-[#0F2747] hover:border-[#0069A8]')"
                     aria-label="Toggle menu"
                     :aria-expanded="mobileOpen">
                 <i data-lucide="menu" class="h-4 w-4" x-show="!mobileOpen" aria-hidden="true"></i>
@@ -315,10 +267,12 @@
             <div class="sd-grad-line-center" aria-hidden="true"></div>
             <div class="grid w-full grid-cols-1 gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10 xl:px-12">
                 <div class="space-y-4">
-                    <a href="{{ route('beranda') }}" class="inline-flex items-center gap-2.5 font-extrabold text-[#0F2747]">
-                        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#0069A8] to-[#164988] text-white shadow-sm">
-                            <i data-lucide="database" class="h-4.5 w-4.5" aria-hidden="true"></i>
-                        </span>
+                    <a href="{{ route('beranda') }}" class="inline-flex items-center gap-3 font-extrabold text-[#0F2747]">
+                        <img src="{{ asset('images/logo-satudata.png') }}"
+                             alt="Logo Satu Data Sistem Informasi UNUSA"
+                             width="44"
+                             height="44"
+                             class="h-11 w-11 shrink-0 object-contain" />
                         <span class="leading-tight">
                             <span class="block text-[15px] font-extrabold tracking-tight text-[#0F2747]">Satu Data Sistem Informasi</span>
                             <span class="block text-[11px] font-bold tracking-wider text-[#0069A8]">UNUSA</span>
@@ -378,6 +332,10 @@
                 <p class="font-medium text-[#475569]">{{ $t('Portal Data Resmi Program Studi Sistem Informasi UNUSA', 'Official Data Portal of UNUSA Information Systems') }}</p>
             </div>
         </footer>
+    @endunless
+
+    @unless(request()->routeIs('panel.*', 'login'))
+        <div id="sd-react-scroll-root" data-react-scroll-mount></div>
     @endunless
 
     <x-toast />

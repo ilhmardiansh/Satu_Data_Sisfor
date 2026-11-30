@@ -72,15 +72,27 @@ class SatuDataTest extends TestCase
         $this->get('/dashboard')
             ->assertStatus(200)
             ->assertSee('Belum ada visualisasi dashboard yang diterbitkan', false)
-            ->assertDontSee('Mahasiswa Aktif', false);
+            ->assertSee('Ringkasan visual indikator kinerja dan capaian Program Studi Sistem Informasi UNUSA.', false)
+            ->assertDontSee('Mahasiswa Aktif', false)
+            ->assertDontSee('Indikator Inti', false)
+            ->assertDontSee('Grafik interaktif tayang', false)
+            ->assertDontSee('Lompat cepat:', false)
+            ->assertDontSee('sd-royal-glass', false);
 
         $this->get('/dataset')
             ->assertStatus(200)
-            ->assertSee('Belum ada dataset yang diterbitkan', false);
+            ->assertSee('Belum ada dataset yang diterbitkan', false)
+            ->assertSee('Katalog dataset resmi dan arsip data berkala Program Studi Sistem Informasi UNUSA dalam format CSV dan XLSX.', false)
+            ->assertDontSee('Arsip Data (Link)', false)
+            ->assertDontSee('Kategori Aktif', false)
+            ->assertDontSee('sd-royal-glass', false);
 
         $this->get('/pengisian-data')
             ->assertStatus(200)
-            ->assertSee('Belum ada formulir pengumpulan data aktif', false);
+            ->assertSee('Belum ada formulir pengumpulan data aktif', false)
+            ->assertSee('Daftar formulir pengumpulan data resmi yang sedang dibuka untuk mahasiswa dan dosen Sistem Informasi UNUSA.', false)
+            ->assertDontSee('Form aktif', false)
+            ->assertDontSee('sd-royal-glass', false);
     }
 
     public function test_language_switcher_persists_locale_in_session(): void
@@ -104,13 +116,24 @@ class SatuDataTest extends TestCase
 
     public function test_authentication_and_30_minute_idle_timeout(): void
     {
+        $this->assertFileExists(resource_path('js/components/ui/login-pdh-stage.tsx'));
+
         $this->get('/login')
             ->assertStatus(200)
             ->assertSee('aria-label="Menu utama"', false)
-            ->assertSee('data-scene="login-actors"', false)
+            ->assertSee('id="sd-login-pdh-root"', false)
+            ->assertSee('data-login-pdh="true"', false)
+            ->assertDontSee('data-scene="login-actors"', false)
             ->assertSee('name="nim"', false)
             ->assertSee('name="password"', false)
-            ->assertSee('Kembali ke beranda', false);
+            ->assertSee('Kembali ke beranda', false)
+            ->assertSee('max-w-[1120px]', false)
+            ->assertDontSee('border-[2px] border-[#0069A8]', false)
+            ->assertDontSee('bg-[#F4F8FD]', false)
+            ->assertSee('transparentLight: true', false)
+            ->assertSee('min-h-[100dvh]', false)
+            ->assertDontSee('id="sd-react-scroll-root"', false)
+            ->assertDontSee('font-mono', false);
 
         $this->from('/login')->post(route('login.post'), [
             'nim' => 'admin',
@@ -2109,9 +2132,13 @@ class SatuDataTest extends TestCase
             ->assertStatus(200)
             ->assertSee('data-scene="ambient"', false)
             ->assertDontSee('data-motion-toggle', false)
-            ->assertSee('data-scene="walidata-pipeline"', false)
+            ->assertSee('id="sd-wali-greeting-root"', false)
+            ->assertSee('Halo, '.$wali->name.'!', false)
+            ->assertDontSee('data-scene="walidata-pipeline"', false)
             ->assertDontSee('font-mono', false)
             ->assertDontSee('Lompat cepat modul', false);
+
+        $this->assertFileExists(resource_path('js/components/ui/wali-greeting-banner.tsx'));
 
         $this->actingAs($wali)->get(route('panel.riwayat'))
             ->assertStatus(200)
@@ -3143,5 +3170,60 @@ class SatuDataTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('tautan_data', ['id' => $pubLink->id]);
+    }
+
+    public function test_beranda_dataset_rename_compact_news_no_top_year_hud_and_react_scroll_mount(): void
+    {
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+
+        $this->get(route('beranda'))
+            ->assertStatus(200)
+            ->assertDontSee('class="ac-hud"', false)
+            ->assertDontSee('data-hud-year', false)
+            ->assertDontSee('id="dataset"', false)
+            ->assertDontSee('ac-domains', false)
+            ->assertDontSee('Cakupan Bidang Data Program Studi', false)
+            ->assertDontSee('Lihat di katalog', false)
+            ->assertSee('Kabar Prodi', false)
+            ->assertSee('id="sd-beranda-blogs-root"', false)
+            ->assertSee('id="sd-navbar-proximity-root"', false)
+            ->assertDontSee('ac-news-lead', false)
+            ->assertDontSee('ac-news-bento', false)
+            ->assertSee('id="sd-react-scroll-root"', false);
+
+        $appCssSource = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($appCssSource);
+        $this->assertStringContainsString('Plus+Jakarta+Sans:wght@200..800', $appCssSource);
+        $this->assertFileExists(resource_path('js/components/ui/m-variable-font-cursor-proximity-3.tsx'));
+        $this->assertFileExists(resource_path('js/registry/default/motion/variable-font-cursor-proximity.tsx'));
+        $this->assertFileExists(public_path('images/logo-satudata.png'));
+        $this->assertFileExists(resource_path('js/components/ui/beranda-hero.tsx'));
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
+
+        $this->get(route('beranda'))
+            ->assertStatus(200)
+            ->assertSee('images/logo-satudata.png', false)
+            ->assertSee('id="sd-beranda-hero-root"', false)
+            ->assertSee('data-hero-observatory="true"', false)
+            ->assertDontSee('data-hero-pdh="true"', false)
+            ->assertDontSee('hero-character-3d.png', false)
+            ->assertDontSee('Dataset Terbuka', false)
+            ->assertDontSee('Dataset Resmi', false)
+            ->assertDontSee('Kategori Data', false);
+
+        $this->actingAs($wali)->get(route('panel.ringkasan'))
+            ->assertStatus(200)
+            ->assertDontSee('id="sd-react-scroll-root"', false);
+
+        $this->post(route('logout'))->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertStatus(200)
+            ->assertDontSee('id="sd-react-scroll-root"', false);
+
+        $scrollAnimatorSource = file_get_contents(resource_path('js/react/ScrollAnimatorApp.jsx'));
+        $this->assertIsString($scrollAnimatorSource);
+        $this->assertStringNotContainsString('scrollYProgress', $scrollAnimatorSource);
+        $this->assertStringNotContainsString('h-[3px]', $scrollAnimatorSource);
     }
 }

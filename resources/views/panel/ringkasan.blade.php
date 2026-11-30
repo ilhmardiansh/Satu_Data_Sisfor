@@ -54,187 +54,45 @@
     </div>
 @else
     @php
-        $pipelineMetrics = [
-            'openForms' => $openFormsCount,
-            'totalForms' => $totalFormsCount,
-            'submissions' => $submissionsCount,
-            'rawSubmissions' => $rawSubmissionsCount,
-            'validSubmissions' => $validSubmissionsCount,
-            'formsNeedPreproc' => $formsNeedPreprocessingCount,
-            'formsReady' => $formsReadyCount,
-            'publishedDatasets' => $publishedDatasetsCount,
-            'visualizations' => $activeVisualizationsCount,
-        ];
-
-        $preprocNeedsAttention = $formsNeedPreprocessingCount > 0 || $rawSubmissionsCount > 0;
-        $stagesPayload = [
-            'formulir' => [
-                'key' => 'formulir',
-                'code' => '01',
-                'title' => 'Instrumen Formulir',
-                'metric' => $openFormsCount.' Aktif',
-                'statusLabel' => $openFormsCount > 0 ? 'Terbuka' : 'Belum Aktif',
-                'statusTone' => 'sky',
-                'desc' => 'Susun instrumen formulir untuk Produsen Data.',
-                'url' => route('panel.formulir'),
-                'ctaLabel' => 'Kelola Formulir',
-                'alert' => false,
-            ],
-            'respons' => [
-                'key' => 'respons',
-                'code' => '02',
-                'title' => 'Respons Masuk',
-                'metric' => $submissionsCount.' Entri',
-                'statusLabel' => $submissionsCount > 0 ? 'Tercatat' : 'Belum Ada',
-                'statusTone' => 'sky',
-                'desc' => 'Kiriman data dari Produsen Data.',
-                'url' => route('panel.riwayat'),
-                'ctaLabel' => 'Lihat Riwayat',
-                'alert' => false,
-            ],
-            'preprocessing' => [
-                'key' => 'preprocessing',
-                'code' => '03',
-                'title' => 'Pre-processing Data',
-                'metric' => $formsNeedPreprocessingCount.' Antrean',
-                'statusLabel' => $preprocNeedsAttention ? 'Perlu Validasi' : ($formsReadyCount > 0 ? 'Siap Dataset' : 'Menunggu'),
-                'statusTone' => $preprocNeedsAttention ? 'amber' : 'emerald',
-                'desc' => 'Validasi data formulir yang telah ditutup.',
-                'url' => route('panel.preprocessing'),
-                'ctaLabel' => 'Buka Pre-processing',
-                'alert' => $preprocNeedsAttention,
-            ],
-            'dataset' => [
-                'key' => 'dataset',
-                'code' => '04',
-                'title' => 'Kelola Dataset',
-                'metric' => $publishedDatasetsCount.' Terbit',
-                'statusLabel' => $publishedDatasetsCount > 0 ? 'Terpublikasi' : ($formsReadyCount > 0 ? 'Siap Disusun' : 'Menunggu'),
-                'statusTone' => 'emerald',
-                'desc' => 'Susun dataset resmi dari formulir siap pakai.',
-                'url' => route('panel.dataset'),
-                'ctaLabel' => 'Kelola Dataset',
-                'alert' => false,
-            ],
-            'visualisasi' => [
-                'key' => 'visualisasi',
-                'code' => '05',
-                'title' => 'Visualisasi Dashboard',
-                'metric' => $activeVisualizationsCount.' Grafik',
-                'statusLabel' => $activeVisualizationsCount > 0 ? 'Tayang' : 'Belum Tayang',
-                'statusTone' => 'sky',
-                'desc' => 'Publikasikan grafik interaktif ke Dashboard.',
-                'url' => route('panel.visualisasi'),
-                'ctaLabel' => 'Kelola Visualisasi',
-                'alert' => false,
-            ],
+        $greetingProps = [
+            'userName' => $user->name,
+            'roleLabel' => $user->roleLabel(),
+            'formsNeedPreproc' => (int) $formsNeedPreprocessingCount,
+            'rawSubmissionsCount' => (int) $rawSubmissionsCount,
+            'openFormsCount' => (int) $openFormsCount,
+            'createFormUrl' => route('panel.formulir.create'),
+            'preprocessingUrl' => route('panel.preprocessing'),
+            'isAdmin' => $user->isAdmin(),
+            'resetDemoUrl' => $user->isAdmin() ? route('panel.reset-demo') : '',
         ];
     @endphp
 
-    <!-- Observatory 3D Interaktif 5 Tahap -->
-    <section x-data="waliObservatory(@js($stagesPayload))" class="wd-stage-frame mb-5 p-4 sm:p-5">
-        <div class="relative z-10 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div class="min-w-0">
-                <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">Ringkasan Panel</h1>
-                <p class="mt-0.5 text-xs text-slate-200 sm:text-sm">Pantau formulir, pre-processing, dataset, dan visualisasi prodi.</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex flex-wrap rounded-xl border border-white/15 bg-white/10 p-1 text-[11.5px] font-semibold sm:text-xs">
-                    <button type="button"
-                            @click="focusStage('overview')"
-                            :class="cameraPreset === 'overview' ? 'bg-[#00A6F4] text-[#09122C] font-bold' : 'text-slate-200 hover:text-white'"
-                            class="min-h-[32px] rounded-lg px-2.5 py-1 transition sm:px-3">
-                        Semua
-                    </button>
-                    <button type="button"
-                            @click="focusStage('preprocessing')"
-                            :class="cameraPreset === 'preprocessing' ? 'bg-[#00A6F4] text-[#09122C] font-bold' : 'text-slate-200 hover:text-white'"
-                            class="min-h-[32px] rounded-lg px-2.5 py-1 transition sm:px-3">
-                        Pre-processing
-                    </button>
-                    <button type="button"
-                            @click="focusStage('overview')"
-                            class="min-h-[32px] rounded-lg px-2.5 py-1 text-slate-200 transition hover:text-white sm:px-3">
-                        Reset kamera
-                    </button>
-                </div>
-
+    <!-- Banner Sapaan Interaktif Wali Data (React + Framer Motion) -->
+    <div id="sd-wali-greeting-root" data-props='@json($greetingProps, JSON_HEX_APOS)'>
+        <section class="relative mb-6 overflow-hidden rounded-[24px] bg-[linear-gradient(116deg,#163882_0%,#0B5EB7_48%,#0284C7_100%)] px-6 py-6 text-white shadow-[0_22px_48px_-22px_rgba(11,94,183,0.52)] ring-1 ring-white/15 sm:px-7 lg:px-8 lg:py-7">
+            <p class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/14 px-3.5 py-1.5 text-xs font-semibold tabular-nums text-white/95">
+                {{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB
+            </p>
+            <h1 class="mt-4 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                Halo, {{ $user->name }}!
+            </h1>
+            <p class="mt-1.5 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                Siap mengelola formulir, pre-processing, dataset, dan visualisasi prodi hari ini.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center gap-2.5">
                 <a href="{{ route('panel.formulir.create') }}"
-                   class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-3.5 py-1.5 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
+                   class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#0B5EB7] transition hover:bg-[#F0F9FF]">
                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Buat formulir</span>
                 </a>
-
-                @if($user->isAdmin())
-                    <button type="button"
-                            @click="$dispatch('open-confirm', {
-                                title: 'Reset ke kondisi bersih?',
-                                message: 'Semua formulir, respons, dataset, dan visualisasi akan dikosongkan.',
-                                action: @js(route('panel.reset-demo')),
-                                method: 'POST',
-                                buttonText: 'Ya, reset bersih'
-                            })"
-                            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20">
-                        <i data-lucide="rotate-ccw" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                        <span>Reset Bersih</span>
-                    </button>
-                @endif
-            </div>
-        </div>
-
-        <div class="relative z-10 mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_268px] xl:grid-cols-[minmax(0,1fr)_296px] lg:items-stretch">
-            <div class="relative h-[230px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#070F26]/55 sm:h-[270px] lg:h-[315px] xl:h-[345px]">
-                <div data-scene="walidata-pipeline" data-metrics='@json($pipelineMetrics)' class="h-full w-full"></div>
-                <div x-show="hoveredStage && stages[hoveredStage]"
-                     x-cloak
-                     class="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#09122C]/85 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-                    <span class="font-bold text-[#74D4FF] tabular-nums" x-text="stages[hoveredStage]?.code"></span>
-                    <span x-text="stages[hoveredStage]?.title"></span>
-                </div>
-            </div>
-
-            <div class="wd-glass-dark flex flex-col justify-between rounded-2xl p-4">
-                <div>
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold tracking-wide text-[#74D4FF] tabular-nums" x-text="currentStage().code"></span>
-                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                              :class="currentStage().statusTone === 'amber' ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30' : (currentStage().statusTone === 'emerald' ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30' : 'bg-sky-400/20 text-[#74D4FF] ring-1 ring-sky-300/30')"
-                              x-text="currentStage().statusLabel"></span>
-                    </div>
-
-                    <h2 class="mt-2 text-base font-extrabold text-white sm:text-lg" x-text="currentStage().title"></h2>
-                    <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white" x-text="currentStage().metric"></p>
-                    <p class="mt-1.5 text-xs leading-relaxed text-slate-200" x-text="currentStage().desc"></p>
-                </div>
-
-                <a :href="currentStage().url"
-                   class="mt-4 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#00A6F4] px-3.5 py-2 text-xs font-bold text-[#09122C] transition hover:bg-[#38BDF8]">
-                    <span x-text="currentStage().ctaLabel"></span>
-                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <a href="{{ route('panel.preprocessing') }}"
+                   class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
+                    <i data-lucide="sparkles" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>Pre-processing</span>
                 </a>
             </div>
-        </div>
-
-        <div class="relative z-10 mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Pilih tahap">
-            @foreach($stagesPayload as $dock)
-                <button type="button"
-                        role="tab"
-                        :aria-selected="selectedStage === '{{ $dock['key'] }}'"
-                        @click="selectStage('{{ $dock['key'] }}')"
-                        :class="selectedStage === '{{ $dock['key'] }}' ? 'border-[#00A6F4] bg-white/15 ring-1 ring-[#00A6F4]/50' : 'border-white/10 bg-white/5 hover:bg-white/10'"
-                        class="flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition sm:px-3">
-                    <div class="min-w-0">
-                        <p class="truncate text-[11.5px] font-bold text-white sm:text-xs">{{ $dock['title'] }}</p>
-                        <p class="text-[10.5px] font-semibold tabular-nums text-slate-300 sm:text-[11px]">{{ $dock['metric'] }}</p>
-                    </div>
-                    @if($dock['alert'])
-                        <span class="h-2 w-2 shrink-0 rounded-full bg-[#FBBF24]" aria-hidden="true"></span>
-                    @endif
-                </button>
-            @endforeach
-        </div>
-    </section>
+        </section>
+    </div>
 
     <!-- Ringkasan Angka Utama -->
     <div class="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
@@ -389,48 +247,3 @@
     </div>
 @endif
 @endsection
-
-@if(! auth()->user()->isProdusen())
-@push('scripts')
-<script>
-function waliObservatory(stages) {
-    return {
-        stages,
-        selectedStage: 'preprocessing',
-        hoveredStage: null,
-        cameraPreset: 'overview',
-        interacted: false,
-        init() {
-            window.addEventListener('wd:stage-select', (e) => {
-                const key = e?.detail?.stageKey;
-                if (key && this.stages[key]) {
-                    this.selectedStage = key;
-                    this.cameraPreset = key;
-                }
-            });
-            window.addEventListener('wd:stage-hover', (e) => {
-                this.hoveredStage = e?.detail?.stageKey || null;
-            });
-            window.addEventListener('wd:stage-interacted', () => {
-                this.interacted = true;
-            });
-        },
-        currentStage() {
-            return this.stages[this.selectedStage] || this.stages.preprocessing;
-        },
-        selectStage(key) {
-            if (!this.stages[key]) return;
-            this.selectedStage = key;
-            this.focusStage(key);
-        },
-        focusStage(preset) {
-            this.cameraPreset = preset || 'overview';
-            window.dispatchEvent(new CustomEvent('wd:camera-focus', {
-                detail: { stageKey: this.cameraPreset },
-            }));
-        },
-    };
-}
-</script>
-@endpush
-@endif

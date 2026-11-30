@@ -44,6 +44,14 @@
                         <span class="hidden sm:inline">Daftar</span>
                     </a>
 
+                    <span class="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/95 p-1 shadow-xs sm:grid">
+                        <img src="{{ asset('images/logo-satudata.png') }}"
+                             alt="Logo Satu Data Sistem Informasi UNUSA"
+                             width="32"
+                             height="32"
+                             class="h-full w-full object-contain" />
+                    </span>
+
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-[10px] font-bold tracking-[0.14em] text-[#74D4FF] uppercase">

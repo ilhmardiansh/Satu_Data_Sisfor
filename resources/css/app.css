@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@200..800&display=swap');
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views';
@@ -45,6 +45,10 @@
     --color-surface-strong: #f4f7fb;
     --color-canvas: #f6f9fc;
     --color-ink: #0f172a;
+    --color-foreground: #0f172a;
+    --color-muted: #f1f5f9;
+    --color-muted-foreground: #475569;
+    --color-border: #e2e8f0;
     --color-benhur: #182654;
     --color-deep: #1e3575;
 
@@ -100,20 +104,20 @@
         --wd-crimson-700: #b91c1c;
 
         /* Layer 2: Semantic Studio Tokens */
-        --wd-canvas: #f3f6fa;
+        --wd-canvas: #f6f8fb;
         --wd-surface: #ffffff;
         --wd-surface-muted: #f8fafc;
-        --wd-ink: #0f172a;
+        --wd-ink: #0f2747;
         --wd-ink-muted: #475569;
-        --wd-border: rgba(15, 23, 42, 0.09);
-        --wd-border-strong: rgba(15, 23, 42, 0.16);
+        --wd-border: rgba(15, 39, 71, 0.09);
+        --wd-border-strong: rgba(15, 39, 71, 0.16);
         --wd-motion-fast: 160ms;
         --wd-motion-base: 260ms;
         --wd-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
         /* Layer 3: Component Studio Tokens */
-        --wd-radius-card: 1.25rem;
-        --wd-radius-stage: 1.5rem;
+        --wd-radius-card: 0.875rem;
+        --wd-radius-stage: 1rem;
         --wd-header-height: 4.5rem;
     }
 
@@ -162,6 +166,10 @@
 }
 
 @layer components {
+    .cn-rounded {
+        border-radius: 0.5rem;
+    }
+
     .skip-link {
         position: fixed;
         top: -120px;
@@ -441,7 +449,7 @@
         display: none;
     }
 
-    /* Wali Data Architectural Studio Surfaces */
+    /* Architectural Institutional Studio Surfaces */
     .wd-studio-bg {
         background-color: var(--wd-canvas);
     }
@@ -450,49 +458,76 @@
         position: relative;
         overflow: hidden;
         border-radius: var(--wd-radius-stage);
-        background:
-            radial-gradient(circle at 86% 12%, rgba(0, 166, 244, 0.24), transparent 46%),
-            linear-gradient(135deg, #09122c 0%, #101f4a 52%, #182654 100%);
+        background-color: #0f2747;
+        border: 1px solid rgba(15, 39, 71, 0.16);
         color: #ffffff;
-        box-shadow:
-            0 14px 32px -18px rgba(9, 18, 44, 0.42),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        box-shadow: 0 10px 28px -20px rgba(15, 39, 71, 0.35);
     }
 
     .wd-glass-dark {
-        background-color: rgba(11, 21, 54, 0.8);
+        background-color: rgba(15, 39, 71, 0.88);
         border: 1px solid rgba(255, 255, 255, 0.14);
         color: #ffffff;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
     }
 
     .wd-bento {
         border-radius: var(--wd-radius-card);
-        border: 1px solid rgba(15, 23, 42, 0.085);
+        border: 1px solid rgba(15, 39, 71, 0.09);
         background-color: var(--wd-surface);
-        box-shadow:
-            0 1px 2px rgba(15, 23, 42, 0.035),
-            0 4px 12px -6px rgba(15, 23, 42, 0.045);
-        transition: border-color var(--wd-motion-fast) var(--wd-ease), box-shadow var(--wd-motion-base) var(--wd-ease);
+        transition: border-color var(--wd-motion-fast) var(--wd-ease);
     }
 
     .wd-bento-interactive {
         border-radius: var(--wd-radius-card);
-        border: 1px solid rgba(15, 23, 42, 0.085);
+        border: 1px solid rgba(15, 39, 71, 0.09);
         background-color: var(--wd-surface);
-        box-shadow:
-            0 1px 2px rgba(15, 23, 42, 0.035),
-            0 4px 12px -6px rgba(15, 23, 42, 0.045);
         transition: border-color var(--wd-motion-fast) var(--wd-ease), box-shadow var(--wd-motion-base) var(--wd-ease), background-color var(--wd-motion-fast) var(--wd-ease);
     }
 
     .wd-bento-interactive:hover {
-        border-color: rgba(0, 105, 168, 0.42);
-        box-shadow:
-            0 12px 26px -14px rgba(0, 105, 168, 0.24),
-            0 2px 6px -2px rgba(15, 23, 42, 0.05);
+        border-color: rgba(0, 105, 168, 0.45);
+        box-shadow: 0 10px 22px -16px rgba(15, 39, 71, 0.22);
+    }
+
+    /* Collapsible Architectural Panel Rail */
+    .sd-rail-grid {
+        --sd-rail-w: 252px;
+        transition: grid-template-columns 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+        .sd-rail-grid {
+            grid-template-columns: var(--sd-rail-w) minmax(0, 1fr);
+        }
+
+        .sd-rail-grid.is-compact {
+            --sd-rail-w: 74px;
+        }
+    }
+
+    .sd-rail-tooltip {
+        pointer-events: none;
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        opacity: 0;
+        white-space: nowrap;
+        border-radius: 0.5rem;
+        background-color: #0f2747;
+        color: #ffffff;
+        padding: 0.375rem 0.625rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 8px 20px -8px rgba(15, 39, 71, 0.45);
+        z-index: 60;
+        transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sd-rail-item:hover .sd-rail-tooltip,
+    .sd-rail-item:focus-visible .sd-rail-tooltip {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
     }
 
     .wd-hairline-table {
@@ -808,7 +843,9 @@
     .wd-nav-hover-pill,
     .wd-nav-link,
     .wd-nav-link svg,
-    .wd-nav-tooltip {
+    .wd-nav-tooltip,
+    .sd-rail-grid,
+    .sd-rail-tooltip {
         transition: none !important;
         animation: none !important;
         transform: none !important;
@@ -870,5 +907,55 @@
 
     .reveal-stagger> :nth-child(n + 8) {
         --i: 7;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    html[data-react-scroll-ready='true'] [data-react-reveal]:not(.is-revealed),
+    html[data-react-scroll-ready='true'] [data-rise]:not(.is-revealed),
+    html[data-react-scroll-ready='true'] [data-react-stagger-item]:not(.is-revealed) {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0);
+    }
+
+    html[data-react-scroll-ready='true'] [data-react-reveal='scale']:not(.is-revealed) {
+        transform: scale(0.96);
+    }
+
+    html[data-react-scroll-ready='true'] [data-react-reveal='left']:not(.is-revealed) {
+        transform: translate3d(-22px, 0, 0);
+    }
+
+    html[data-react-scroll-ready='true'] [data-react-reveal='right']:not(.is-revealed) {
+        transform: translate3d(22px, 0, 0);
+    }
+
+    html[data-react-scroll-ready='true'] [data-react-reveal],
+    html[data-react-scroll-ready='true'] [data-rise],
+    html[data-react-scroll-ready='true'] [data-react-stagger-item] {
+        transition:
+            opacity 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--react-stagger-delay, 0ms),
+            transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--react-stagger-delay, 0ms);
+        will-change: opacity, transform;
+    }
+
+    html[data-react-scroll-ready='true'] [data-react-reveal].is-revealed,
+    html[data-react-scroll-ready='true'] [data-rise].is-revealed,
+    html[data-react-scroll-ready='true'] [data-react-stagger-item].is-revealed {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        will-change: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    [data-react-reveal],
+    [data-rise],
+    [data-react-stagger-item] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
     }
 }

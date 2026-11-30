@@ -3,15 +3,6 @@
 @section('title', 'Dataset Sistem Informasi - Satu Data UNUSA')
 
 @section('content')
-@php
-    $datasetCount = count($allDatasets);
-    $archiveCount = count($archiveLinks ?? []);
-    $publicCount = count(array_filter($allDatasets, fn (array $d): bool => ($d['access'] ?? '') === 'public'))
-        + count(array_filter($archiveLinks ?? [], fn (array $a): bool => ($a['access'] ?? '') === 'publik'));
-    $privateCount = ($datasetCount + $archiveCount) - $publicCount;
-    $categoryCount = count($categories);
-@endphp
-
 <main x-data="datasetManager()" x-cloak @keydown.escape.window="closeModal()">
     <!-- Header Arsitektural & Bilah Pencarian Mengambang (UNUSA Royal Blue + Three.js Network) -->
     <section class="relative isolate">
@@ -21,7 +12,7 @@
                  class="pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] opacity-75 lg:block"
                  style="mask-image: radial-gradient(closest-side, #000 56%, transparent 98%); -webkit-mask-image: radial-gradient(closest-side, #000 56%, transparent 98%);"></div>
 
-            <div class="relative z-10 w-full px-4 pt-24 pb-24 sm:px-6 sm:pt-28 sm:pb-28 lg:px-10 xl:px-12">
+            <div class="relative z-10 w-full px-4 pt-24 pb-20 sm:px-6 sm:pt-28 sm:pb-24 lg:px-10 xl:px-12">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="max-w-3xl">
                         <nav aria-label="Breadcrumb" class="text-xs text-sky-100/80 sm:text-sm">
@@ -33,10 +24,10 @@
                         <h1 class="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px]">
                             Dataset <span class="sd-royal-accent-text">Sistem Informasi</span>
                         </h1>
-                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-sky-100/85 sm:text-sm">
+                        <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-sky-100/90 sm:text-[15px]">
                             {{ $t(
-                                'Jelajahi kumpulan data resmi Prodi Sistem Informasi UNUSA dalam format CSV dan XLSX serta arsip data berkala. Dataset publik terbuka langsung, sedangkan dataset private memerlukan persetujuan Wali Data.',
-                                'Browse official UNUSA Information Systems datasets in CSV and XLSX formats along with periodic data archives. Public datasets are immediately accessible; private datasets require Data Steward approval.'
+                                'Katalog dataset resmi dan arsip data berkala Program Studi Sistem Informasi UNUSA dalam format CSV dan XLSX.',
+                                'Official dataset catalog and periodic data archives of the UNUSA Information Systems Study Program in CSV and XLSX formats.'
                             ) }}
                         </p>
                     </div>
@@ -46,45 +37,6 @@
                             <i data-lucide="layout-grid" class="h-4 w-4 text-[#7DD3FC]" aria-hidden="true"></i>
                             {{ $t('Lihat Dashboard', 'View Dashboard') }}
                         </a>
-                    </div>
-                </div>
-
-                <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-                    <div class="sd-royal-glass rounded-2xl p-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Dataset Tabel', 'Tabular Datasets') }}</span>
-                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-[#7DD3FC]">
-                                <i data-lucide="table-2" class="h-4 w-4" aria-hidden="true"></i>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $datasetCount }}</p>
-                    </div>
-                    <div class="sd-royal-glass rounded-2xl p-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Arsip Data (Link)', 'Archive Links') }}</span>
-                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-sky-300/20 text-[#BAE6FD]">
-                                <i data-lucide="link-2" class="h-4 w-4" aria-hidden="true"></i>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-[#7DD3FC]">{{ $archiveCount }}</p>
-                    </div>
-                    <div class="sd-royal-glass rounded-2xl p-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Akses Publik', 'Public Access') }}</span>
-                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/20 text-emerald-300">
-                                <i data-lucide="unlock" class="h-4 w-4" aria-hidden="true"></i>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $publicCount }}</p>
-                    </div>
-                    <div class="sd-royal-glass rounded-2xl p-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold tracking-wider text-sky-100/85 uppercase">{{ $t('Kategori Aktif', 'Active Categories') }}</span>
-                            <span class="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-200">
-                                <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums text-white">{{ $categoryCount }}</p>
                     </div>
                 </div>
             </div>

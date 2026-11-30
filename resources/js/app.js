@@ -647,15 +647,15 @@ window.initDataScene = function initDataScene(el) {
         if (variant === 'login-actors') {
             import('./login-stage.js')
                 .then(({ mountLoginStage }) => mountLoginStage(el))
-                .catch(() => {});
+                .catch(() => { });
         } else if (isWaliVariant) {
             import('./walidata-stage.js')
                 .then(({ mountWaliDataScene }) => mountWaliDataScene(el, variant))
-                .catch(() => {});
+                .catch(() => { });
         } else {
             import('./three-scenes.js')
                 .then(({ mountThreeScene }) => mountThreeScene(el, variant))
-                .catch(() => {});
+                .catch(() => { });
         }
     };
 
@@ -799,10 +799,45 @@ document.addEventListener('DOMContentLoaded', () => {
     initRevealAndCountUp();
     initTooltips();
     document.querySelectorAll('[data-scene]').forEach((el) => window.initDataScene(el));
-    const altoRoot = document.querySelector('[data-beranda-alto]');
-    if (altoRoot) {
-        import('./beranda-alto.js')
-            .then((mod) => mod.mountBerandaAlto(altoRoot))
+    const reactScrollMount = document.getElementById('sd-react-scroll-root');
+    if (reactScrollMount) {
+        import('./react/mountScrollAnimations.jsx')
+            .then((mod) => mod.mountReactScrollAnimations(reactScrollMount))
+            .catch(() => { });
+    }
+
+    const berandaBlogsMount = document.getElementById('sd-beranda-blogs-root');
+    if (berandaBlogsMount) {
+        import('./react/mountBerandaBlogs.tsx')
+            .then((mod) => mod.mountBerandaBlogs(berandaBlogsMount))
+            .catch(() => {});
+    }
+
+    const navbarProximityMount = document.getElementById('sd-navbar-proximity-root');
+    if (navbarProximityMount) {
+        import('./react/mountNavbarProximity.tsx')
+            .then((mod) => mod.mountNavbarProximity(navbarProximityMount))
+            .catch(() => {});
+    }
+
+    const waliGreetingMount = document.getElementById('sd-wali-greeting-root');
+    if (waliGreetingMount) {
+        import('./react/mountWaliGreeting.tsx')
+            .then((mod) => mod.mountWaliGreeting(waliGreetingMount))
+            .catch(() => {});
+    }
+
+    const berandaHeroMount = document.getElementById('sd-beranda-hero-root');
+    if (berandaHeroMount) {
+        import('./react/mountBerandaHero.tsx')
+            .then((mod) => mod.mountBerandaHero(berandaHeroMount))
+            .catch(() => {});
+    }
+
+    const loginPdhMount = document.getElementById('sd-login-pdh-root');
+    if (loginPdhMount) {
+        import('./react/mountLoginPdhStage.tsx')
+            .then((mod) => mod.mountLoginPdhStage(loginPdhMount))
             .catch(() => {});
     }
 });
