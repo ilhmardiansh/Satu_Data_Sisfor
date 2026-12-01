@@ -19,6 +19,13 @@ class DataRequest extends Model
         'Lainnya',
     ];
 
+    public const REQUESTER_TYPES = [
+        'Mahasiswa',
+        'Dosen / Peneliti',
+        'Tenaga Kependidikan',
+        'Instansi / Eksternal',
+    ];
+
     protected $fillable = [
         'code',
         'id_dataset',
@@ -28,8 +35,13 @@ class DataRequest extends Model
         'email_pemohon',
         'hp_pemohon',
         'nim_pemohon',
+        'instansi_pemohon',
+        'status_pemohon',
         'tujuan',
         'alasan',
+        'surat_permohonan_path',
+        'surat_permohonan_nama',
+        'surat_permohonan_size',
         'status',
         'catatan_konfirmasi',
         'dikonfirmasi_oleh',
@@ -116,6 +128,39 @@ class DataRequest extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dikonfirmasi_oleh');
+    }
+
+    public function hasLetter(): bool
+    {
+        return filled($this->surat_permohonan_path);
+    }
+
+    public function letterExtension(): string
+    {
+        $source = (string) ($this->surat_permohonan_nama ?: $this->surat_permohonan_path);
+
+        return strtoupper(pathinfo($source, PATHINFO_EXTENSION) ?: 'FILE');
+    }
+
+    public function letterPreviewable(): bool
+    {
+        return in_array(strtolower($this->letterExtension()), ['pdf', 'jpg', 'jpeg', 'png'], true);
+    }
+
+    public function letterSizeFormatted(): string
+    {
+        $bytes = (int) ($this->surat_permohonan_size ?? 0);
+        if ($bytes <= 0) {
+            return '';
+        }
+        if ($bytes < 1024) {
+            return $bytes.' B';
+        }
+        if ($bytes < 1024 * 1024) {
+            return number_format($bytes / 1024, 1, ',', '.').' KB';
+        }
+
+        return number_format($bytes / (1024 * 1024), 2, ',', '.').' MB';
     }
 
     /**

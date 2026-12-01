@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\DataRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataRequestController extends Controller
 {
@@ -35,6 +37,28 @@ class DataRequestController extends Controller
         $requests = $query->paginate(10)->withQueryString();
 
         return view('panel.permohonan', compact('requests', 'tab', 'counts'));
+    }
+
+    public function downloadLetter(Request $request, DataRequest $dataRequest): StreamedResponse
+    {
+        if (! $dataRequest->hasLetter() || ! Storage::disk('local')->exists((string) $dataRequest->surat_permohonan_path)) {
+            abort(404, 'Lampiran surat permohonan tidak ditemukan.');
+        }
+
+        $path = (string) $dataRequest->surat_permohonan_path;
+        $filename = (string) ($dataRequest->surat_permohonan_nama ?: basename($path));
+        $mime = Storage::disk('local')->mimeType($path) ?: 'application/octet-stream';
+
+        if ($request->boolean('inline') && $dataRequest->letterPreviewable()) {
+            return Storage::disk('local')->response($path, $filename, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.addslashes($filename).'"',
+            ]);
+        }
+
+        return Storage::disk('local')->download($path, $filename, [
+            'Content-Type' => $mime,
+        ]);
     }
 
     public function decide(Request $request, DataRequest $dataRequest): RedirectResponse

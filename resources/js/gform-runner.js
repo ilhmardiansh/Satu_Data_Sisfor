@@ -129,12 +129,22 @@ export function publicGFormRunner() {
 
     const initialAnswers = {};
     const initialOther = {};
+    const initialCheckboxes = {};
     const oldValues = payload.oldValues || {};
     const fields = Array.isArray(payload.fields) ? payload.fields : [];
 
     fields.forEach((fld) => {
         const fid = fld.id;
         const val = oldValues[fid];
+        if (fld.type === 'checkbox') {
+            if (Array.isArray(val)) {
+                initialCheckboxes[fid] = val.map((v) => String(v).trim()).filter(Boolean);
+            } else if (typeof val === 'string' && val.trim() !== '') {
+                initialCheckboxes[fid] = val.split(',').map((s) => s.trim()).filter(Boolean);
+            } else {
+                initialCheckboxes[fid] = [];
+            }
+        }
         if (val !== undefined && val !== null) {
             initialAnswers[fid] = val;
         }
@@ -158,6 +168,7 @@ export function publicGFormRunner() {
         uploadingFields: {},
         answers: initialAnswers,
         otherText: initialOther,
+        checkboxMap: initialCheckboxes,
         gridValues: {},
         hoverRatings: {},
 
@@ -205,6 +216,52 @@ export function publicGFormRunner() {
         progressPct() {
             if (this.sections.length <= 1) return 100;
             return Math.round(((this.currentSectionIdx + 1) / this.sections.length) * 100);
+        },
+
+        syncCheckbox(fid, event) {
+            const box = event?.target;
+            if (!box) return;
+            const current = Array.isArray(this.checkboxMap[fid]) ? [...this.checkboxMap[fid]] : [];
+            const val = String(box.value || '');
+            if (box.checked) {
+                if (!current.includes(val)) current.push(val);
+            } else {
+                const idx = current.indexOf(val);
+                if (idx >= 0) current.splice(idx, 1);
+            }
+            this.checkboxMap = { ...this.checkboxMap, [fid]: current };
+        },
+
+        isFieldAnswered(fld) {
+            if (!fld || !fld.id) return false;
+            const fid = fld.id;
+            if (fld.type === 'file') {
+                const tok = String(this.uploadedTokens[fid] || '').trim();
+                return (tok !== '' && tok !== '[]')
+                    || Boolean(this.fileLabels[fid])
+                    || String(this.answers[fid] || '').trim() !== '';
+            }
+            if (fld.type === 'checkbox') {
+                return Array.isArray(this.checkboxMap[fid]) && this.checkboxMap[fid].length > 0;
+            }
+            if (fld.type === 'mc_grid' || fld.type === 'checkbox_grid') {
+                const map = this.gridValues[fid] || {};
+                return Object.values(map).some((val) => (Array.isArray(val) ? val.length > 0 : String(val || '').trim() !== ''));
+            }
+            const raw = this.answers[fid];
+            if (fld.type === 'radio' && raw === '__other__') {
+                return String(this.otherText[fid] || '').trim() !== '';
+            }
+            return String(raw ?? '').trim() !== '';
+        },
+
+        answeredCount() {
+            return this.fields.reduce((acc, fld) => acc + (this.isFieldAnswered(fld) ? 1 : 0), 0);
+        },
+
+        completionPct() {
+            if (!this.fields.length) return 0;
+            return Math.round((this.answeredCount() / this.fields.length) * 100);
         },
 
         activeSection() {
@@ -502,6 +559,7 @@ export function publicGFormRunner() {
             formEl.reset();
             this.answers = {};
             this.otherText = {};
+            this.checkboxMap = {};
             this.gridValues = {};
             this.fileLabels = {};
             this.uploadedTokens = {};

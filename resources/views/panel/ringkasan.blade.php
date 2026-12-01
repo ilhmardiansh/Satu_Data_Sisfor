@@ -15,43 +15,61 @@
         desc="{{ $user->roleLabel() }} · {{ $user->jenis }} · {{ $user->nim }}"
     />
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <a href="{{ route('panel.isi') }}" class="wd-bento-interactive flex items-center gap-4 p-5 text-left">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
-                <i data-lucide="file-pen" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
-            <div>
-                <p class="text-[28px] leading-none font-extrabold tracking-tight tabular-nums text-slate-900">{{ $openFormsCount }}</p>
-                <p class="mt-1 text-sm text-[#475569]">Formulir yang dibuka</p>
-            </div>
-        </a>
-
-        <a href="{{ route('panel.riwayat') }}" class="wd-bento-interactive flex items-center gap-4 p-5 text-left">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
-                <i data-lucide="history" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
-            <div>
-                <p class="text-[28px] leading-none font-extrabold tracking-tight tabular-nums text-slate-900">{{ $mySubmissionsCount }}</p>
-                <p class="mt-1 text-sm text-[#475569]">Total kiriman Anda</p>
-            </div>
-        </a>
-    </div>
-
-    <h2 class="mt-8 mb-3 font-bold text-slate-900">Tenggat terdekat</h2>
-    <div class="wd-bento divide-y divide-slate-100">
-        @forelse($nearestForms as $f)
-            <a href="{{ route('formulir.show', $f->code) }}" class="flex min-h-[56px] w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-[#F6F9FC]">
-                <i data-lucide="calendar-clock" class="h-5 w-5 shrink-0 text-[#92400E]" aria-hidden="true"></i>
-                <div class="min-w-0 flex-1">
-                    <p class="truncate font-semibold text-slate-900">{{ $f->title }}</p>
-                    <p class="text-xs text-[#475569]">Tenggat {{ $f->deadlineFormatted() }}</p>
+    <div class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <a href="{{ route('panel.isi') }}"
+               class="group flex items-center gap-4 rounded-[22px] bg-white px-5 py-4 text-left shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#F5F9FE] text-[#0069A8] transition-colors group-hover:bg-white">
+                    <i data-lucide="file-pen" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $openFormsCount }}</p>
+                    <p class="mt-1.5 text-xs font-medium text-[#475569]">Formulir yang dibuka</p>
                 </div>
-                <span class="rounded-md bg-[#FFFBEB] px-2.5 py-1 text-xs font-bold text-[#92400E]">{{ $f->timeLeftLabel() }}</span>
             </a>
-        @empty
-            <p class="px-5 py-6 text-sm text-[#475569]">Tidak ada formulir yang sedang dibuka saat ini.</p>
-        @endforelse
+
+            <a href="{{ route('panel.riwayat') }}"
+               class="group flex items-center gap-4 rounded-[22px] bg-white px-5 py-4 text-left shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#F5F9FE] text-[#0069A8] transition-colors group-hover:bg-white">
+                    <i data-lucide="history" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $mySubmissionsCount }}</p>
+                    <p class="mt-1.5 text-xs font-medium text-[#475569]">Total kiriman Anda</p>
+                </div>
+            </a>
+        </div>
     </div>
+
+    <section class="mt-6 rounded-[28px] bg-[#F5F9FE] p-6 sm:p-7">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Tenggat terdekat</h2>
+            <a href="{{ route('panel.isi') }}" class="text-xs font-semibold text-[#0069A8] transition-colors hover:text-[#0F2747]">
+                Lihat semua
+            </a>
+        </div>
+
+        <div class="mt-4 space-y-2.5">
+            @forelse($nearestForms as $f)
+                <a href="{{ route('formulir.show', $f->code) }}"
+                   class="group flex min-h-[60px] w-full items-center gap-4 rounded-2xl bg-white px-5 py-3.5 text-left shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFFBEB] text-[#92400E]">
+                        <i data-lucide="calendar-clock" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-bold text-[#0F2747] transition-colors group-hover:text-[#0069A8]">{{ $f->title }}</p>
+                        <p class="mt-0.5 text-xs tabular-nums text-[#475569]">Tenggat {{ $f->deadlineFormatted() }}</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-[#FFFBEB] px-3 py-1 text-xs font-semibold text-[#92400E]">{{ $f->timeLeftLabel() }}</span>
+                </a>
+            @empty
+                <div class="rounded-2xl bg-white px-5 py-8 text-center">
+                    <p class="text-sm font-semibold text-[#0F2747]">Tidak ada formulir yang sedang dibuka saat ini.</p>
+                    <p class="mt-1 text-xs text-[#475569]">Formulir baru akan tampil di sini saat periode pengumpulan data dimulai.</p>
+                </div>
+            @endforelse
+        </div>
+    </section>
 @else
     @php
         $greetingProps = [
@@ -67,117 +85,179 @@
         ];
     @endphp
 
-    <!-- Banner Sapaan Interaktif Wali Data (React + Framer Motion) -->
+    <!-- Banner Sapaan Interaktif Wali Data (React + Framer Motion, Karakter Tetap Dipertahankan) -->
     <div id="sd-wali-greeting-root" data-props='@json($greetingProps, JSON_HEX_APOS)'>
-        <section class="relative mb-6 overflow-hidden rounded-[24px] bg-[linear-gradient(116deg,#163882_0%,#0B5EB7_48%,#0284C7_100%)] px-6 py-6 text-white shadow-[0_22px_48px_-22px_rgba(11,94,183,0.52)] ring-1 ring-white/15 sm:px-7 lg:px-8 lg:py-7">
-            <p class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/14 px-3.5 py-1.5 text-xs font-semibold tabular-nums text-white/95">
+        <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+            <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
                 {{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB
             </p>
-            <h1 class="mt-4 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+            <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
                 Halo, {{ $user->name }}!
             </h1>
-            <p class="mt-1.5 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+            <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
                 Siap mengelola formulir, pre-processing, dataset, dan visualisasi prodi hari ini.
             </p>
             <div class="mt-5 flex flex-wrap items-center gap-2.5">
                 <a href="{{ route('panel.formulir.create') }}"
-                   class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#0B5EB7] transition hover:bg-[#F0F9FF]">
-                    <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                   class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                    <i data-lucide="plus" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
                     <span>Buat formulir</span>
                 </a>
                 <a href="{{ route('panel.preprocessing') }}"
-                   class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
-                    <i data-lucide="sparkles" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                   class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                    <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
                     <span>Pre-processing</span>
                 </a>
             </div>
         </section>
     </div>
 
-    <!-- Ringkasan Angka Utama -->
-    <div class="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
-        <a href="{{ route('panel.formulir') }}" class="wd-bento-interactive p-3.5 sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Formulir Aktif</span>
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8] sm:h-8 sm:w-8">
-                    <i data-lucide="clipboard-list" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
-                </span>
-            </div>
-            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $openFormsCount }}</p>
-            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">dari {{ $totalFormsCount }} total formulir</p>
-        </a>
+    <!-- Pita Metrik Operasional Terpadu (Tanpa Kotak Border Kaku) -->
+    <section aria-label="Ringkasan indikator operasional" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.formulir') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Formulir Aktif</span>
+                    <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#F5F9FE] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="clipboard-list" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $openFormsCount }}</p>
+                    <p class="mt-1.5 text-xs tabular-nums text-[#475569]">dari {{ $totalFormsCount }} total formulir</p>
+                </div>
+            </a>
 
-        <a href="{{ route('panel.preprocessing') }}" class="wd-bento-interactive p-3.5 sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Antrean Pre-processing</span>
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg sm:h-8 sm:w-8 {{ $formsNeedPreprocessingCount > 0 ? 'bg-[#FFFBEB] text-[#92400E]' : 'bg-[#ECFDF5] text-[#047857]' }}">
-                    <i data-lucide="sparkles" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
-                </span>
-            </div>
-            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $formsNeedPreprocessingCount }}</p>
-            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $rawSubmissionsCount }} respons menunggu validasi</p>
-        </a>
+            <a href="{{ route('panel.preprocessing') }}"
+               class="group flex flex-col justify-between rounded-[22px] px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8] {{ $formsNeedPreprocessingCount > 0 ? 'bg-[#FFFBEB] hover:bg-[#FEF3C7]/75' : 'bg-white hover:bg-[#EAF3FD]' }}">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold {{ $formsNeedPreprocessingCount > 0 ? 'text-[#92400E]' : 'text-[#475569]' }}">Antrean Pre-processing</span>
+                    @if($formsNeedPreprocessingCount > 0)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#92400E]">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#D97706]" aria-hidden="true"></span>
+                            Perlu ditindak
+                        </span>
+                    @else
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                            <i data-lucide="sliders-horizontal" class="h-4 w-4" aria-hidden="true"></i>
+                        </span>
+                    @endif
+                </div>
+                <div class="mt-3">
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $formsNeedPreprocessingCount }}</p>
+                    <p class="mt-1.5 text-xs tabular-nums {{ $formsNeedPreprocessingCount > 0 ? 'text-[#92400E]' : 'text-[#475569]' }}">{{ $rawSubmissionsCount }} respons menunggu validasi</p>
+                </div>
+            </a>
 
-        <a href="{{ route('panel.dataset') }}" class="wd-bento-interactive p-3.5 sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Dataset Terbit</span>
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#ECFDF5] text-[#047857] sm:h-8 sm:w-8">
-                    <i data-lucide="database" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
-                </span>
-            </div>
-            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $publishedDatasetsCount }}</p>
-            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $formsReadyCount }} formulir siap disusun</p>
-        </a>
+            <a href="{{ route('panel.dataset') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dataset Terbit</span>
+                    <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="database" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $publishedDatasetsCount }}</p>
+                    <p class="mt-1.5 text-xs tabular-nums text-[#475569]">
+                        @if($draftDatasetsCount > 0)
+                            {{ $draftDatasetsCount }} draf · {{ $formsReadyCount }} siap disusun
+                        @else
+                            {{ $formsReadyCount }} formulir siap disusun
+                        @endif
+                    </p>
+                </div>
+            </a>
 
-        <a href="{{ route('panel.visualisasi') }}" class="wd-bento-interactive p-3.5 sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-                <span class="truncate text-[11.5px] font-semibold text-[#475569] sm:text-xs">Visualisasi Tampil</span>
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#F0F9FF] text-[#0069A8] sm:h-8 sm:w-8">
-                    <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true"></i>
-                </span>
-            </div>
-            <p class="mt-2 text-xl font-extrabold tracking-tight tabular-nums text-slate-900 sm:mt-3 sm:text-2xl">{{ $activeVisualizationsCount }}</p>
-            <p class="mt-0.5 truncate text-[11px] tabular-nums text-[#475569] sm:mt-1 sm:text-xs">{{ $pendingRequestsCount }} permohonan data menunggu</p>
-        </a>
-    </div>
+            <a href="{{ route('panel.visualisasi') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Visualisasi Tampil</span>
+                    <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#F5F9FE] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="bar-chart-3" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <p class="text-[26px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $activeVisualizationsCount }}</p>
+                    <p class="mt-1.5 text-xs tabular-nums text-[#475569]">{{ $pendingRequestsCount }} permohonan data menunggu</p>
+                </div>
+            </a>
+        </div>
+    </section>
 
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <!-- Daftar Formulir Terbaru -->
-        <section class="wd-bento overflow-hidden">
-            <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h2 class="text-sm font-extrabold text-slate-900">Formulir Terbaru</h2>
-                <a href="{{ route('panel.formulir') }}" class="text-xs font-bold text-[#0069A8] hover:underline">Kelola semua</a>
+    <!-- Area Kerja Asimetris: Fokus Formulir (Kiri) + Prioritas & Aktivitas (Kanan) -->
+    <div class="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <!-- Kolom Utama: Daftar Formulir Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Formulir Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#475569]">Pantau status pengumpulan dan tindak lanjut pre-processing.</p>
+                </div>
+                <a href="{{ route('panel.formulir') }}"
+                   class="inline-flex min-h-[36px] items-center rounded-full bg-white px-3.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.06)] transition-colors hover:bg-[#0069A8] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                    Kelola semua
+                </a>
             </div>
+
             @if($activeFormsList->isEmpty())
-                <div class="px-5 py-10 text-center">
-                    <p class="text-sm font-semibold text-slate-800">Belum ada formulir</p>
-                    <p class="mt-1 text-xs text-[#475569]">Buat formulir baru untuk mulai mengumpulkan data.</p>
-                    <a href="{{ route('panel.formulir.create') }}" class="mt-4 inline-flex min-h-[38px] items-center rounded-xl bg-[#0069A8] px-4 text-xs font-bold text-white hover:bg-[#005187]">
+                <div class="mt-5 rounded-2xl bg-white px-6 py-10 text-center shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                    <p class="text-sm font-bold text-[#0F2747]">Belum ada instrumen formulir</p>
+                    <p class="mt-1 text-xs leading-relaxed text-[#475569]">
+                        Buat formulir pengumpulan data pertama untuk mulai menerima kiriman mahasiswa atau dosen.
+                    </p>
+                    <a href="{{ route('panel.formulir.create') }}"
+                       class="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#0F2747] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0069A8]">
                         Buat formulir baru
                     </a>
                 </div>
             @else
-                <div class="divide-y divide-slate-100">
+                <div class="mt-5 space-y-2.5">
                     @foreach($activeFormsList as $af)
-                        <div class="flex items-center justify-between gap-3 px-5 py-3.5">
+                        <div class="group flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-20px_rgba(15,39,71,0.22)]">
                             <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="rounded bg-[#F0F9FF] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#0069A8]">{{ $af->code }}</span>
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="font-semibold tabular-nums text-[#0069A8]">{{ $af->code }}</span>
+                                    @if($af->category?->nama_kategori)
+                                        <span class="text-[#0F2747]/25" aria-hidden="true">·</span>
+                                        <span class="truncate font-medium text-[#475569]">{{ $af->category->nama_kategori }}</span>
+                                    @endif
                                     @if($af->isClosed())
-                                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Ditutup</span>
+                                        @if($af->status_preprocessing === 'siap')
+                                            <span class="rounded-full bg-[#EAF3FD] px-2.5 py-0.5 text-[11px] font-semibold text-[#0069A8]">Siap dataset</span>
+                                        @else
+                                            <span class="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">Ditutup</span>
+                                        @endif
                                     @else
-                                        <span class="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[11px] font-semibold text-[#047857]">Dibuka</span>
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-[#059669]" aria-hidden="true"></span>
+                                            Dibuka
+                                        </span>
                                     @endif
                                 </div>
-                                <p class="mt-1 truncate text-sm font-bold text-slate-900">{{ $af->title }}</p>
-                                <p class="text-xs tabular-nums text-[#475569]">{{ $af->submissions_count }} respons</p>
+
+                                <p class="mt-1.5 truncate text-[15px] font-bold text-[#0F2747]">{{ $af->title }}</p>
+                                <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-[#475569]">
+                                    <span>{{ $af->submissions_count }} respons</span>
+                                    @if(($af->raw_submissions_count ?? 0) > 0)
+                                        <span class="text-[#0F2747]/25" aria-hidden="true">·</span>
+                                        <span class="font-semibold text-[#92400E]">{{ $af->raw_submissions_count }} menunggu validasi</span>
+                                    @elseif(($af->valid_submissions_count ?? 0) > 0)
+                                        <span class="text-[#0F2747]/25" aria-hidden="true">·</span>
+                                        <span class="font-semibold text-[#047857]">{{ $af->valid_submissions_count }} valid</span>
+                                    @endif
+                                </p>
                             </div>
+
                             @if($af->isClosed())
-                                <a href="{{ route('panel.preprocessing.show', $af->code) }}" class="inline-flex h-9 shrink-0 items-center rounded-xl bg-[#0069A8] px-3 text-xs font-bold text-white hover:bg-[#005187]">
+                                <a href="{{ route('panel.preprocessing.show', $af->code) }}"
+                                   class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full bg-[#E5F1FC] px-4 text-xs font-semibold text-[#005A91] transition-colors hover:bg-[#0069A8] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
                                     Pre-processing
                                 </a>
                             @else
-                                <a href="{{ route('panel.formulir.edit', $af->code) }}" class="inline-flex h-9 shrink-0 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#0069A8] hover:text-[#0069A8]">
+                                <a href="{{ route('panel.formulir.edit', $af->code) }}"
+                                   class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full bg-[#F5F9FE] px-4 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#E5F1FC] hover:text-[#005A91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
                                     Kelola
                                 </a>
                             @endif
@@ -187,18 +267,96 @@
             @endif
         </section>
 
-        <!-- Respons & Permohonan Terbaru -->
+        <!-- Kolom Kanan: Prioritas Permohonan, Kesehatan Data & Respons Terbaru -->
         <div class="space-y-6">
-            <section class="wd-bento overflow-hidden">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <h2 class="text-sm font-extrabold text-slate-900">Respons Terbaru</h2>
-                    <a href="{{ route('panel.riwayat') }}" class="text-xs font-bold text-[#0069A8] hover:underline">Lihat riwayat</a>
+            @if($pendingRequests->isNotEmpty())
+                <section class="rounded-[28px] bg-[#FFFBEB] p-6">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm font-bold text-[#0F2747]">Permohonan Menunggu</h2>
+                            <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#92400E]">{{ $pendingRequestsCount }}</span>
+                        </div>
+                        <a href="{{ route('panel.permohonan') }}" class="text-xs font-semibold text-[#92400E] transition-colors hover:text-[#0F2747]">
+                            Tinjau semua
+                        </a>
+                    </div>
+                    <div class="mt-3.5 space-y-2">
+                        @foreach($pendingRequests as $req)
+                            <a href="{{ route('panel.permohonan') }}"
+                               class="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-xs shadow-[0_1px_2px_rgba(146,64,14,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FEF3C7]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                                <div class="min-w-0">
+                                    <p class="truncate font-bold text-[#0F2747]">{{ $req->nama }}</p>
+                                    <p class="mt-0.5 truncate text-[#475569]">{{ $req->dataset?->judul ?? 'Dataset' }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">Menunggu</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            <!-- Kualitas Validasi (Saat Ada Data) / Alur Mulai Cepat (Saat Kosong) -->
+            <section class="rounded-[28px] bg-[#F5F9FE] p-6">
+                @if($submissionsCount > 0)
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-[#0F2747]">Kualitas Validasi Data</h2>
+                        <span class="text-sm font-bold tabular-nums text-[#0069A8]">{{ $qualityHealthScore ?? 0 }}%</span>
+                    </div>
+                    <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#E2EDF8]">
+                        <div class="h-full rounded-full bg-linear-to-r from-[#0069A8] to-[#38BDF8] transition-all duration-500"
+                             style="width: {{ $qualityHealthScore ?? 0 }}%"></div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-2xl bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                            <p class="text-base font-bold tabular-nums text-[#047857]">{{ $validSubmissionsCount }}</p>
+                            <p class="mt-0.5 text-[11px] font-medium text-[#475569]">Valid</p>
+                        </div>
+                        <div class="rounded-2xl bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                            <p class="text-base font-bold tabular-nums text-[#92400E]">{{ $rawSubmissionsCount }}</p>
+                            <p class="mt-0.5 text-[11px] font-medium text-[#475569]">Menunggu</p>
+                        </div>
+                        <div class="rounded-2xl bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                            <p class="text-base font-bold tabular-nums text-[#0F2747]">{{ $draftDatasetsCount }}</p>
+                            <p class="mt-0.5 text-[11px] font-medium text-[#475569]">Draf Dataset</p>
+                        </div>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-[#0F2747]">Kesiapan Data Prodi</h2>
+                        <span class="text-xs font-semibold tabular-nums text-[#0069A8]">{{ $categoriesCount }} kategori</span>
+                    </div>
+                    <p class="mt-1 text-xs leading-relaxed text-[#475569]">
+                        Belum ada respons masuk. Buka formulir pengumpulan atau rapikan struktur kategori terlebih dahulu.
+                    </p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <a href="{{ route('panel.kategori') }}"
+                           class="inline-flex min-h-[38px] items-center rounded-full bg-white px-4 text-xs font-semibold text-[#0F2747] shadow-[0_1px_2px_rgba(15,39,71,0.06)] transition-colors hover:bg-[#0069A8] hover:text-white">
+                            Kelola kategori
+                        </a>
+                        <a href="{{ route('panel.tautan') }}"
+                           class="inline-flex min-h-[38px] items-center rounded-full bg-white px-4 text-xs font-semibold text-[#0F2747] shadow-[0_1px_2px_rgba(15,39,71,0.06)] transition-colors hover:bg-[#0069A8] hover:text-white">
+                            Arsip data
+                        </a>
+                    </div>
+                @endif
+            </section>
+
+            <!-- Respons Terbaru -->
+            <section class="rounded-[28px] bg-[#F5F9FE] p-6">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-sm font-bold text-[#0F2747]">Respons Terbaru</h2>
+                    <a href="{{ route('panel.riwayat') }}" class="text-xs font-semibold text-[#0069A8] transition-colors hover:text-[#0F2747]">
+                        Lihat riwayat
+                    </a>
                 </div>
                 @if($recentSubmissions->isEmpty())
-                    <p class="px-5 py-8 text-center text-xs text-[#475569]">Belum ada pengisian formulir yang masuk.</p>
+                    <div class="mt-3.5 rounded-2xl bg-white px-4 py-7 text-center shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                        <p class="text-xs font-semibold text-[#0F2747]">Belum ada pengisian yang masuk</p>
+                        <p class="mt-1 text-[11.5px] text-[#475569]">Kiriman terbaru akan muncul otomatis saat responden mengisi formulir aktif.</p>
+                    </div>
                 @else
-                    <div class="divide-y divide-slate-100">
-                        @foreach($recentSubmissions as $sub)
+                    <div class="mt-3.5 space-y-2">
+                        @foreach($recentSubmissions->take(5) as $sub)
                             @php
                                 $subFormClosed = $sub->dataForm?->isClosed() ?? false;
                                 $subUrl = ($subFormClosed && $sub->dataForm)
@@ -206,16 +364,17 @@
                                     : route('panel.riwayat');
                                 $statusCls = $sub->status_validasi === 'valid'
                                     ? 'bg-[#ECFDF5] text-[#047857]'
-                                    : ($sub->status_validasi === 'ditolak' ? 'bg-red-50 text-[#B91C1C]' : 'bg-[#FFFBEB] text-[#92400E]');
+                                    : ($sub->status_validasi === 'ditolak' ? 'bg-[#FEF2F2] text-[#B91C1C]' : 'bg-[#FFFBEB] text-[#92400E]');
                             @endphp
-                            <a href="{{ $subUrl }}" class="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-[#F8FAFC]">
+                            <a href="{{ $subUrl }}"
+                               class="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,39,71,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $sub->dataForm?->title ?? 'Formulir' }}</p>
-                                    <p class="truncate text-xs text-[#475569]">
+                                    <p class="truncate text-[13px] font-bold text-[#0F2747]">{{ $sub->dataForm?->title ?? 'Formulir' }}</p>
+                                    <p class="mt-0.5 truncate text-[11.5px] text-[#475569]">
                                         {{ $sub->user?->name ?? 'Responden' }} · {{ $sub->waktu_pengisian?->copy()->locale('id')->diffForHumans() ?? 'Baru saja' }}
                                     </p>
                                 </div>
-                                <span class="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold {{ $statusCls }}">
+                                <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusCls }}">
                                     {{ $sub->validationLabel() }}
                                 </span>
                             </a>
@@ -223,26 +382,6 @@
                     </div>
                 @endif
             </section>
-
-            @if($pendingRequests->isNotEmpty())
-                <section class="wd-bento overflow-hidden">
-                    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                        <h2 class="text-sm font-extrabold text-slate-900">Permohonan Data Menunggu</h2>
-                        <a href="{{ route('panel.permohonan') }}" class="text-xs font-bold text-[#0069A8] hover:underline">Tinjau</a>
-                    </div>
-                    <div class="divide-y divide-slate-100">
-                        @foreach($pendingRequests as $req)
-                            <a href="{{ route('panel.permohonan') }}" class="flex items-center justify-between gap-3 px-5 py-3 text-xs transition hover:bg-[#F8FAFC]">
-                                <div class="min-w-0">
-                                    <p class="truncate font-bold text-slate-900">{{ $req->nama }}</p>
-                                    <p class="truncate text-[#475569]">{{ $req->dataset?->judul ?? 'Dataset' }}</p>
-                                </div>
-                                <span class="shrink-0 rounded-md bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">Menunggu</span>
-                            </a>
-                        @endforeach
-                    </div>
-                </section>
-            @endif
         </div>
     </div>
 @endif

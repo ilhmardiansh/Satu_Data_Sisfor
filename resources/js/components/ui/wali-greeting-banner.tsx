@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useAnimationFrame, useReducedMotion } from "framer-motion";
-import { Calendar, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { Calendar, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 
 export interface WaliGreetingBannerProps {
   userName: string;
@@ -358,7 +358,7 @@ export function WaliGreetingBanner({
       ref={bannerRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative mb-6 overflow-hidden rounded-[24px] bg-[linear-gradient(116deg,#163882_0%,#0B5EB7_48%,#0284C7_100%)] text-white shadow-[0_22px_48px_-22px_rgba(11,94,183,0.52)] ring-1 ring-white/15"
+      className="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)]"
     >
       {/* Delicate Topographic Contour Waves & Soft Sky Halo */}
       <svg
@@ -368,10 +368,10 @@ export function WaliGreetingBanner({
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
         <defs>
-          <radialGradient id="wdHelloHalo" cx="73%" cy="62%" r="36%">
-            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
+          <radialGradient id="wdHelloHalo" cx="76%" cy="56%" r="40%">
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.24" />
+            <stop offset="55%" stopColor="#0069A8" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#0C2345" stopOpacity="0" />
           </radialGradient>
         </defs>
         <rect width="1100" height="280" fill="url(#wdHelloHalo)" />
@@ -379,48 +379,47 @@ export function WaliGreetingBanner({
         <g
           ref={contourRef}
           fill="none"
-          stroke="rgba(255,255,255,0.1)"
-          strokeWidth="1.25"
+          stroke="rgba(186,230,253,0.11)"
+          strokeWidth="1.2"
         >
           <path d="M-40 52 C110 20, 210 112, 370 76 C530 40, 620 140, 810 92 C960 54, 1040 120, 1150 86" />
           <path d="M-40 118 C140 84, 240 176, 420 132 C600 88, 700 198, 900 144 C1010 114, 1070 165, 1150 140" />
           <path d="M-40 192 C160 156, 290 248, 480 204 C670 160, 770 258, 980 206 C1050 188, 1100 218, 1150 202" />
-          <path d="M430 -20 C500 60, 450 180, 570 290" stroke="rgba(255,255,255,0.07)" />
-          <path d="M485 -20 C565 72, 515 186, 638 290" stroke="rgba(255,255,255,0.05)" />
-          <circle cx="800" cy="150" r="112" stroke="rgba(255,255,255,0.07)" />
-          <circle cx="800" cy="150" r="154" stroke="rgba(255,255,255,0.05)" />
+          <path d="M430 -20 C500 60, 450 180, 570 290" stroke="rgba(186,230,253,0.06)" />
+          <path d="M485 -20 C565 72, 515 186, 638 290" stroke="rgba(186,230,253,0.045)" />
+          <circle cx="800" cy="150" r="112" stroke="rgba(186,230,253,0.08)" />
+          <circle cx="800" cy="150" r="154" stroke="rgba(186,230,253,0.05)" />
         </g>
       </svg>
 
       {/* Main Responsive Split Composition */}
       <div className="relative z-10 grid grid-cols-1 items-center lg:grid-cols-12">
-        {/* Left: Live Date Pill, Friendly Greeting & Quick Actions */}
-        <div className="px-6 pt-5 pb-6 sm:px-7 sm:py-6 lg:col-span-7 lg:py-7 lg:pr-4 lg:pl-8">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+        {/* Left: Calm Date Meta, Friendly Greeting & Pill Actions */}
+        <div className="px-6 pt-6 pb-6 sm:px-8 sm:py-7 lg:col-span-7 lg:py-8 lg:pr-4 lg:pl-9">
+          <motion.p
+            initial={prefersReduced ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/14 px-3.5 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-md"
+            className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#BAE6FD]"
           >
-            <Calendar className="h-3.5 w-3.5 text-[#BAE6FD]" aria-hidden="true" />
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" aria-hidden="true" />
             <span className="tabular-nums">{clock.dateLabel}</span>
-            <span className="h-1 w-1 rounded-full bg-[#7DD3FC]" aria-hidden="true" />
+            <span className="text-white/35" aria-hidden="true">·</span>
             <span className="tabular-nums text-[#E0F2FE]">{clock.timeLabel}</span>
-          </motion.div>
+            <span className="text-white/35" aria-hidden="true">·</span>
+            <span>{clock.greeting}</span>
+          </motion.p>
 
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-4 sm:mt-5"
+            className="mt-3"
           >
-            <p className="text-xs font-bold tracking-wide text-[#BAE6FD] sm:text-[13px]">
-              {clock.greeting}
-            </p>
-            <h1 className="mt-1 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px] xl:text-[31px]">
+            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px] xl:text-[32px]">
               Halo, {userName}!
             </h1>
-            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-[14px]">
               {statusSentence}
             </p>
           </motion.div>
@@ -433,20 +432,20 @@ export function WaliGreetingBanner({
           >
             <a
               href={createFormUrl}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#0B5EB7] shadow-[0_10px_22px_-10px_rgba(9,18,44,0.45)] transition hover:bg-[#F0F9FF] active:scale-[0.98]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] shadow-[0_8px_20px_-10px_rgba(9,18,44,0.45)] transition-all duration-200 hover:bg-[#E0F2FE] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7DD3FC]"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-4 w-4 text-[#0069A8]" aria-hidden="true" />
               <span>Buat formulir</span>
             </a>
 
             <a
               href={preprocessingUrl}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:border-white/45 hover:bg-white/20"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition-all duration-200 hover:bg-white/22 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7DD3FC]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#BAE6FD]" aria-hidden="true" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true" />
               <span>Pre-processing</span>
               {formsNeedPreproc > 0 && (
-                <span className="ml-0.5 rounded-full bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-[#09122C]">
+                <span className="rounded-full bg-[#FBBF24] px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-[#0F2747]">
                   {formsNeedPreproc}
                 </span>
               )}
@@ -456,7 +455,7 @@ export function WaliGreetingBanner({
               <button
                 type="button"
                 onClick={triggerResetConfirm}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/8 px-3.5 py-2 text-xs font-semibold text-white/95 transition hover:border-white/40 hover:bg-white/18"
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white/10 px-4 text-xs font-semibold text-sky-100 transition-colors hover:bg-white/18 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7DD3FC]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Reset Bersih</span>

@@ -949,13 +949,107 @@
     }
 }
 
+@keyframes sdChartBarRise {
+    from {
+        transform: scaleY(0.08);
+        opacity: 0.25;
+    }
+    to {
+        transform: scaleY(1);
+        opacity: 1;
+    }
+}
+
+@keyframes sdChartHbarGrow {
+    from {
+        transform: scaleX(0.08);
+        opacity: 0.25;
+    }
+    to {
+        transform: scaleX(1);
+        opacity: 1;
+    }
+}
+
+@keyframes sdChartPop {
+    from {
+        transform: scale(0.92);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes sdChartFadeUp {
+    from {
+        transform: translateY(8px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.sd-chart-el {
+    transition: opacity 150ms ease;
+}
+
+.sd-chart-el.is-dimmed {
+    opacity: 0.25;
+}
+
+.sd-chart-el.is-focused {
+    opacity: 1;
+}
+
+.sd-legend-row {
+    transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.sd-legend-row.is-dimmed {
+    opacity: 0.4;
+}
+
+.sd-legend-row.is-focused {
+    background-color: #f8fafc;
+}
+
+.sd-chart-bar-rise {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sdChartBarRise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sd-chart-hbar-grow {
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    animation: sdChartHbarGrow 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sd-chart-pop {
+    transform-origin: 50% 50%;
+    animation: sdChartPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sd-chart-fade-up {
+    animation: sdChartFadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     [data-react-reveal],
     [data-rise],
-    [data-react-stagger-item] {
+    [data-react-stagger-item],
+    .sd-chart-bar-rise,
+    .sd-chart-hbar-grow,
+    .sd-chart-pop,
+    .sd-chart-fade-up {
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
+        animation: none !important;
     }
 }

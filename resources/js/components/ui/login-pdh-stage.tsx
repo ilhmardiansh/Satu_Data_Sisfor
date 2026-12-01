@@ -197,8 +197,8 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
       }
     }
 
-    // Upper body subtle breathing & attentive lean toward form when typing
-    const leanDeg = mood === "nim" || mood === "peek" ? -2.2 : mood === "password" ? 2.4 : 0;
+    // Upper body subtle breathing & attentive lean toward right-side form when typing
+    const leanDeg = mood === "nim" || mood === "peek" ? 2.2 : mood === "password" ? -2.4 : 0;
     const breathY = Math.sin(t * 1.75) * 2.1 - burstBoost * 3.2;
     const swayDeg = Math.sin(t * 1.05) * 1.0 + px * 1.0 + leanDeg;
     if (upperBodyRef.current) {
@@ -242,11 +242,11 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
     if (headRef.current) {
       const moodHeadTilt =
         mood === "nim"
-          ? -3.5
+          ? 3.5
           : mood === "peek"
-            ? -5.0
+            ? 5.0
             : mood === "password"
-              ? 6.5
+              ? -6.5
               : 0;
       const headRot = Math.sin(t * 1.3) * 1.6 + px * 2.4 + moodHeadTilt + errShake;
       const nodY = Math.sin(t * 8.0) * burstBoost * 1.5 + typeNod;
@@ -272,13 +272,13 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
       );
     }
 
-    // Pupils look toward left form on nim/peek, away right on password, follow cursor on idle
+    // Pupils look toward right-side form on nim/peek, away left on password, follow cursor on idle
     if (pupilsRef.current) {
       const lookX =
         mood === "nim" || mood === "peek"
-          ? -2.5
+          ? 2.5
           : mood === "password"
-            ? 2.6
+            ? -2.6
             : px * 2.2;
       const lookY = mood === "nim" ? 0.6 : mood === "password" ? -1.4 : py * 1.3;
       pupilsRef.current.setAttribute(
@@ -387,10 +387,10 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
       >
         <defs>
           <linearGradient id="lpDiscGrad" x1="12%" y1="8%" x2="88%" y2="92%">
-            <stop offset="0%" stopColor="#BAE6FD" />
-            <stop offset="45%" stopColor="#93C5FD" />
-            <stop offset="78%" stopColor="#C4B5FD" />
-            <stop offset="100%" stopColor="#FBCFE8" />
+            <stop offset="0%" stopColor="#E0F2FE" />
+            <stop offset="44%" stopColor="#BAE6FD" />
+            <stop offset="78%" stopColor="#93C5FD" />
+            <stop offset="100%" stopColor="#DBEAFE" />
           </linearGradient>
           <linearGradient id="lpPdhNavy" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#243B70" />
@@ -457,14 +457,14 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
             ry="130"
             transform="rotate(25 270 272)"
             fill="none"
-            stroke="rgba(99,102,241,0.18)"
+            stroke="rgba(0,105,168,0.16)"
             strokeWidth="1.25"
             strokeDasharray="4 10"
           />
 
           <circle ref={packet1Ref} cx="478" cy="196" r="5.5" fill="#0EA5E9" />
-          <circle ref={packet2Ref} cx="62" cy="348" r="4.5" fill="#FB923C" />
-          <circle ref={packet3Ref} cx="364" cy="154" r="4.8" fill="#6366F1" />
+          <circle ref={packet2Ref} cx="62" cy="348" r="4.5" fill="#0284C7" />
+          <circle ref={packet3Ref} cx="364" cy="154" r="4.8" fill="#0069A8" />
 
           <path
             ref={sparkle1Ref}
@@ -474,12 +474,12 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
           <path
             ref={sparkle2Ref}
             d="M376 125 L378.5 131.5 L385 134 L378.5 136.5 L376 143 L373.5 136.5 L367 134 L373.5 131.5 Z"
-            fill="#F59E0B"
+            fill="#38BDF8"
           />
           <path
             ref={sparkle3Ref}
             d="M140 403 L142.5 409.5 L149 412 L142.5 414.5 L140 421 L137.5 414.5 L131 412 L137.5 409.5 Z"
-            fill="#6366F1"
+            fill="#0069A8"
           />
         </g>
 
@@ -728,19 +728,19 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
         {/* 6 Floating Living 2D Satu Data Cards (Crisp Light-Mode Borders) */}
         <g transform="translate(24, 46)">
           <g ref={cardBarRef} filter="url(#lpCardShadow)">
-            <rect width="96" height="68" rx="16" fill="url(#lpCard)" stroke="#E2E8F0" strokeWidth="1.2" />
+            <rect width="96" height="68" rx="16" fill="url(#lpCard)" stroke="#DBEAFE" strokeWidth="1.2" />
             <rect x="12" y="11" width="32" height="5" rx="2.5" fill="#CBD5E1" />
             <circle cx="82" cy="13.5" r="3.8" fill="#10B981" />
             <rect ref={liveBar1Ref} x="14" y="34" width="12" height="22" rx="4" fill="#7DD3FC" />
             <rect ref={liveBar2Ref} x="32" y="26" width="12" height="30" rx="4" fill="#0069A8" />
-            <rect ref={liveBar3Ref} x="50" y="31" width="12" height="25" rx="4" fill="#6366F1" />
+            <rect ref={liveBar3Ref} x="50" y="31" width="12" height="25" rx="4" fill="#0EA5E9" />
             <rect ref={liveBar4Ref} x="68" y="21" width="12" height="35" rx="4" fill="#10B981" />
           </g>
         </g>
 
         <g transform="translate(414, 44)">
           <g ref={cardFormRef} filter="url(#lpCardShadow)">
-            <rect width="96" height="72" rx="16" fill="url(#lpCard)" stroke="#E2E8F0" strokeWidth="1.2" />
+            <rect width="96" height="72" rx="16" fill="url(#lpCard)" stroke="#DBEAFE" strokeWidth="1.2" />
             <path d="M0 16 C0 7.2 7.2 0 16 0 H80 C88.8 0 96 7.2 96 16 V19 H0 Z" fill="#0069A8" />
             <circle cx="14" cy="9.5" r="2.5" fill="#BAE6FD" />
             <circle cx="23" cy="9.5" r="2.5" fill="#7DD3FC" />
@@ -768,7 +768,7 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
               <line x1="62" y1="22" x2="24" y2="62" />
             </g>
             <circle cx="22" cy="24" r="7" fill="#67E8F9" />
-            <circle cx="62" cy="22" r="6" fill="#818CF8" />
+            <circle cx="62" cy="22" r="6" fill="#7DD3FC" />
             <circle cx="24" cy="62" r="6" fill="#38BDF8" />
             <circle cx="62" cy="58" r="7.5" fill="#34D399" />
             <circle ref={netPulseRef} cx="42" cy="41" r="4" fill="#FFFFFF" />
@@ -777,7 +777,7 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
 
         <g transform="translate(432, 224)">
           <g ref={cardDonutRef} filter="url(#lpCardShadow)">
-            <rect width="84" height="68" rx="16" fill="url(#lpCard)" stroke="#E2E8F0" strokeWidth="1.2" />
+            <rect width="84" height="68" rx="16" fill="url(#lpCard)" stroke="#DBEAFE" strokeWidth="1.2" />
             <circle cx="42" cy="34" r="18" fill="none" stroke="#E0F2FE" strokeWidth="7.5" />
             <circle ref={donutSweepRef} cx="42" cy="34" r="18" fill="none" stroke="#0069A8" strokeWidth="7.5" strokeDasharray="58 114" strokeLinecap="round" />
             <circle cx="42" cy="34" r="18" fill="none" stroke="#34D399" strokeWidth="7.5" strokeDasharray="24 114" strokeDashoffset="-64" strokeLinecap="round" />
@@ -787,7 +787,7 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
 
         <g transform="translate(30, 368)">
           <g ref={cardDbRef} filter="url(#lpCardShadow)">
-            <rect width="76" height="72" rx="18" fill="url(#lpCard)" stroke="#E2E8F0" strokeWidth="1.2" />
+            <rect width="76" height="72" rx="18" fill="url(#lpCard)" stroke="#DBEAFE" strokeWidth="1.2" />
             <path d="M18 39 V51 C18 54.5 27 57.5 38 57.5 C49 57.5 58 54.5 58 51 V39" fill="#182654" />
             <ellipse cx="38" cy="39" rx="20" ry="6.2" fill="#0284C7" />
             <path d="M18 26 V39 C18 42.5 27 45.5 38 45.5 C49 45.5 58 42.5 58 39 V26" fill="#0069A8" />
@@ -799,7 +799,7 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
 
         <g transform="translate(414, 372)">
           <g ref={cardTableRef} filter="url(#lpCardShadow)">
-            <rect width="94" height="68" rx="16" fill="url(#lpCard)" stroke="#E2E8F0" strokeWidth="1.2" />
+            <rect width="94" height="68" rx="16" fill="url(#lpCard)" stroke="#DBEAFE" strokeWidth="1.2" />
             <path d="M0 16 C0 7.2 7.2 0 16 0 H78 C86.8 0 94 7.2 94 16 V19 H0 Z" fill="#00A6F4" />
             <rect ref={tableScanRef} x="8" y="26" width="78" height="10" rx="4" fill="#DBEAFE" />
             <g fill="#94A3B8" opacity="0.72">
@@ -808,10 +808,10 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
               <rect x="65" y="29" width="16" height="4" rx="2" fill="#10B981" />
               <rect x="13" y="41" width="18" height="4" rx="2" />
               <rect x="38" y="41" width="24" height="4" rx="2" />
-              <rect x="65" y="41" width="14" height="4" rx="2" fill="#6366F1" />
+              <rect x="65" y="41" width="14" height="4" rx="2" fill="#0EA5E9" />
               <rect x="13" y="53" width="22" height="4" rx="2" />
               <rect x="38" y="53" width="18" height="4" rx="2" />
-              <rect x="65" y="53" width="16" height="4" rx="2" fill="#FB923C" />
+              <rect x="65" y="53" width="16" height="4" rx="2" fill="#38BDF8" />
             </g>
           </g>
         </g>
@@ -821,9 +821,9 @@ export function LoginPdhStage({ initialMood = "idle" }: LoginPdhStageProps) {
             <rect width="74" height="36" rx="18" fill="#0F2347" stroke="#BAE6FD" strokeWidth="1.2" />
             <rect ref={eq1Ref} x="15" y="16" width="6" height="12" rx="3" fill="#67E8F9" />
             <rect ref={eq2Ref} x="25" y="10" width="6" height="18" rx="3" fill="#38BDF8" />
-            <rect ref={eq3Ref} x="35" y="14" width="6" height="14" rx="3" fill="#818CF8" />
+            <rect ref={eq3Ref} x="35" y="14" width="6" height="14" rx="3" fill="#0EA5E9" />
             <rect ref={eq4Ref} x="45" y="8" width="6" height="20" rx="3" fill="#34D399" />
-            <rect ref={eq5Ref} x="55" y="15" width="6" height="13" rx="3" fill="#FDBA74" />
+            <rect ref={eq5Ref} x="55" y="15" width="6" height="13" rx="3" fill="#7DD3FC" />
           </g>
         </g>
 

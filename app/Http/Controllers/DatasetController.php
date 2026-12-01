@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -80,6 +82,11 @@ class DatasetController extends Controller
             'datasetId' => $req->dataset?->code ?? '',
             'nama' => $req->nama_pemohon,
             'email' => $req->email_pemohon,
+            'instansi' => $req->instansi_pemohon ?? '',
+            'statusPemohon' => $req->status_pemohon ?? '',
+            'tujuan' => $req->tujuan,
+            'suratNama' => $req->surat_permohonan_nama,
+            'suratSize' => $req->letterSizeFormatted(),
             'status' => $req->status,
             'note' => $req->catatan_konfirmasi,
             'at' => $req->waktu_pengajuan?->toIso8601String() ?? '',
@@ -108,6 +115,8 @@ class DatasetController extends Controller
                 'buildMode' => $d->konfigurasi_sumber['mode'] ?? null,
                 'preprocessingAt' => $d->sourceForm?->waktu_diproses?->locale('id')->translatedFormat('j M Y'),
                 'previewUrl' => route('dataset.preview', $d->code),
+                'previewPageUrl' => route('dataset.pratinjau', $d->code),
+                'requestPageUrl' => route('dataset.ajukan', $d->code),
                 'csvUrl' => route('dataset.download', [$d->code, 'csv']),
                 'xlsxUrl' => route('dataset.download', [$d->code, 'xlsx']),
                 'requestUrl' => route('dataset.request', $d->code),
@@ -162,6 +171,7 @@ class DatasetController extends Controller
         $group = (string) $request->query('group', 'none');
         $q = trim((string) $request->query('q', ''));
         $purposes = DataRequest::PURPOSES;
+        $requesterTypes = DataRequest::REQUESTER_TYPES;
         $isAuthenticated = $user !== null;
 
         return view('pages.dataset', compact(
@@ -181,7 +191,86 @@ class DatasetController extends Controller
             'format',
             'group',
             'q',
-            'purposes'
+            'purposes',
+            'requesterTypes'
+        ));
+    }
+
+    public function showPreviewPage(Request $request, Dataset $dataset): View|RedirectResponse
+    {
+        if (! $dataset->isPublished()) {
+            abort(403, 'Dataset ini masih berstatus draft.');
+        }
+
+        $user = $request->user();
+        $requesterToken = $this->requesterToken($request);
+        $sessionRequestCodes = (array) $request->session()->get('my_request_codes', []);
+
+        if (! $dataset->isAccessibleBy($user, $requesterToken, $sessionRequestCodes)) {
+            return redirect()->route('dataset.ajukan', $dataset->code)
+                ->with('info', 'Dataset berstatus Private memerlukan persetujuan permohonan akses terlebih dahulu.');
+        }
+
+        $dataset->loadMissing(['category', 'sourceForm']);
+
+        $cols = array_values(array_map('strval', $dataset->kolom ?? []));
+        $rows = array_values($dataset->baris ?? []);
+        $updatedLabel = $dataset->label_diperbarui
+            ?? ($dataset->updated_at?->locale('id')->translatedFormat('j M Y') ?? '');
+
+        return view('pages.dataset-pratinjau', compact(
+            'dataset',
+            'cols',
+            'rows',
+            'updatedLabel'
+        ));
+    }
+
+    public function showRequestPage(Request $request, Dataset $dataset): View
+    {
+        if (! $dataset->isPublished()) {
+            abort(403, 'Dataset ini masih berstatus draft.');
+        }
+
+        $dataset->loadMissing(['category', 'sourceForm']);
+        $user = $request->user();
+        $requesterToken = $this->requesterToken($request);
+        $sessionRequestCodes = (array) $request->session()->get('my_request_codes', []);
+        $accessible = $dataset->isAccessibleBy($user, $requesterToken, $sessionRequestCodes);
+
+        $myLatestRequest = null;
+        if ($user || $requesterToken !== '' || ! empty($sessionRequestCodes)) {
+            $myLatestRequest = DataRequest::query()
+                ->where('id_dataset', $dataset->id)
+                ->where(function ($query) use ($user, $requesterToken, $sessionRequestCodes): void {
+                    if ($user) {
+                        $query->orWhere('diajukan_oleh', $user->id);
+                    }
+                    if ($requesterToken !== '') {
+                        $query->orWhere('session_token', $requesterToken);
+                    }
+                    if (! empty($sessionRequestCodes)) {
+                        $query->orWhereIn('code', $sessionRequestCodes);
+                    }
+                })
+                ->orderByDesc('waktu_pengajuan')
+                ->first();
+        }
+
+        $purposes = DataRequest::PURPOSES;
+        $requesterTypes = DataRequest::REQUESTER_TYPES;
+        $updatedLabel = $dataset->label_diperbarui
+            ?? ($dataset->updated_at?->locale('id')->translatedFormat('j M Y') ?? '');
+        $showReapplyForm = $request->boolean('ulang');
+
+        return view('pages.dataset-ajukan', compact(
+            'dataset',
+            'accessible',
+            'myLatestRequest',
+            'purposes',
+            'requesterTypes',
+            'updatedLabel',
+            'showReapplyForm'
         ));
     }
 
@@ -251,21 +340,49 @@ class DatasetController extends Controller
             'email' => ['required', 'email', 'max:150'],
             'hp' => ['required', 'regex:/^0\d{9,13}$/'],
             'nim' => ['required', 'string', 'max:50'],
+            'instansi' => ['required_if:require_letter,1', 'nullable', 'string', 'max:180'],
+            'status_pemohon' => ['nullable', 'string', 'max:60'],
             'tujuan' => ['required', 'string', 'max:150'],
             'deskripsi' => ['required', 'string', 'max:2000'],
+            'surat_permohonan' => ['required_if:require_letter,1', 'nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:5120'],
+            'pernyataan' => ['accepted_if:require_letter,1'],
         ], [
-            'nama.required' => 'Kolom ini wajib diisi.',
-            'email.required' => 'Kolom ini wajib diisi.',
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email aktif wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'hp.required' => 'Kolom ini wajib diisi.',
-            'hp.regex' => 'Nomor HP diawali 0, 10–14 digit.',
-            'nim.required' => 'Kolom ini wajib diisi.',
-            'tujuan.required' => 'Kolom ini wajib diisi.',
-            'deskripsi.required' => 'Kolom ini wajib diisi.',
+            'hp.required' => 'Nomor HP wajib diisi.',
+            'hp.regex' => 'Nomor HP diawali 0, 10-14 digit.',
+            'nim.required' => 'Nomor induk / identitas wajib diisi.',
+            'instansi.required_if' => 'Asal instansi atau program studi wajib diisi.',
+            'tujuan.required' => 'Tujuan penggunaan data wajib dipilih.',
+            'deskripsi.required' => 'Uraian kebutuhan data wajib diisi.',
+            'surat_permohonan.required_if' => 'Surat permohonan resmi wajib dilampirkan.',
+            'surat_permohonan.file' => 'Lampiran surat permohonan tidak valid.',
+            'surat_permohonan.mimes' => 'Format surat harus PDF, DOC, DOCX, JPG, atau PNG.',
+            'surat_permohonan.max' => 'Ukuran surat permohonan maksimal 5 MB.',
+            'pernyataan.accepted_if' => 'Centang pernyataan komitmen penggunaan data.',
         ]);
 
         $requesterToken = $this->requesterToken($request);
         $code = CodeGenerator::next('R', 'permohonan_data');
+
+        $letterPath = null;
+        $letterName = null;
+        $letterSize = null;
+
+        if ($request->hasFile('surat_permohonan')) {
+            $file = $request->file('surat_permohonan');
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            $origName = Str::limit(basename((string) $file->getClientOriginalName()), 190, '');
+            $baseSlug = Str::slug(pathinfo($origName, PATHINFO_FILENAME)) ?: 'surat-permohonan';
+            $safeFilename = "{$code}-{$baseSlug}.{$ext}";
+            $letterPath = $file->storeAs("permohonan-surat/{$code}", $safeFilename, 'local');
+            $letterName = $origName !== '' ? $origName : $safeFilename;
+            $letterSize = (int) ($file->getSize() ?: 0);
+        }
+
+        $instansi = trim((string) ($validated['instansi'] ?? ''));
+        $statusPemohon = trim((string) ($validated['status_pemohon'] ?? ''));
 
         $dataRequest = DataRequest::create([
             'code' => $code,
@@ -276,8 +393,13 @@ class DatasetController extends Controller
             'email_pemohon' => trim($validated['email']),
             'hp_pemohon' => trim($validated['hp']),
             'nim_pemohon' => trim($validated['nim']),
+            'instansi_pemohon' => $instansi !== '' ? $instansi : null,
+            'status_pemohon' => $statusPemohon !== '' ? $statusPemohon : null,
             'tujuan' => trim($validated['tujuan']),
             'alasan' => trim($validated['deskripsi']),
+            'surat_permohonan_path' => $letterPath,
+            'surat_permohonan_nama' => $letterName,
+            'surat_permohonan_size' => $letterSize,
             'status' => 'menunggu',
             'waktu_pengajuan' => now(),
         ]);
@@ -294,6 +416,11 @@ class DatasetController extends Controller
                     'datasetId' => $dataset->code,
                     'nama' => $dataRequest->nama_pemohon,
                     'email' => $dataRequest->email_pemohon,
+                    'instansi' => $dataRequest->instansi_pemohon ?? '',
+                    'statusPemohon' => $dataRequest->status_pemohon ?? '',
+                    'tujuan' => $dataRequest->tujuan,
+                    'suratNama' => $dataRequest->surat_permohonan_nama,
+                    'suratSize' => $dataRequest->letterSizeFormatted(),
                     'status' => $dataRequest->status,
                     'note' => $dataRequest->catatan_konfirmasi,
                     'at' => $dataRequest->waktu_pengajuan?->toIso8601String() ?? '',
@@ -301,7 +428,9 @@ class DatasetController extends Controller
             ], 201);
         }
 
-        return back()->with('success', "Permohonan {$code} berhasil dikirim.");
+        return redirect()->route('dataset.ajukan', $dataset->code)
+            ->with('request_sent_code', $code)
+            ->with('success', "Permohonan {$code} berhasil dikirim.");
     }
 
     protected function requesterToken(Request $request): string

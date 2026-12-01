@@ -179,20 +179,81 @@ function shortLabel(text, max = 9) {
     return `${clean.slice(0, max - 1)}…`;
 }
 
+function buildSmoothPath(pts) {
+    if (!pts.length) return '';
+    if (pts.length === 1) return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+    if (pts.length === 2) {
+        return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)} L ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)}`;
+    }
+
+    // Fritsch-Carlson monotone cubic spline so curves stay silky without overshooting below baseline
+    const n = pts.length;
+    const dx = [];
+    const dy = [];
+    const m = [];
+    for (let i = 0; i < n - 1; i++) {
+        dx.push(pts[i + 1].x - pts[i].x);
+        dy.push(pts[i + 1].y - pts[i].y);
+        m.push(dx[i] !== 0 ? dy[i] / dx[i] : 0);
+    }
+
+    const tangents = [m[0]];
+    for (let i = 1; i < n - 1; i++) {
+        if (m[i - 1] * m[i] <= 0) {
+            tangents.push(0);
+        } else {
+            tangents.push((m[i - 1] + m[i]) / 2);
+        }
+    }
+    tangents.push(m[n - 2]);
+
+    for (let i = 0; i < n - 1; i++) {
+        if (Math.abs(m[i]) < 1e-6) {
+            tangents[i] = 0;
+            tangents[i + 1] = 0;
+        } else {
+            const a = tangents[i] / m[i];
+            const b = tangents[i + 1] / m[i];
+            const h = Math.hypot(a, b);
+            if (h > 3) {
+                const t = 3 / h;
+                tangents[i] = t * a * m[i];
+                tangents[i + 1] = t * b * m[i];
+            }
+        }
+    }
+
+    let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+    for (let i = 0; i < n - 1; i++) {
+        const seg = dx[i] / 3;
+        const cp1x = pts[i].x + seg;
+        const cp1y = pts[i].y + tangents[i] * seg;
+        const cp2x = pts[i + 1].x - seg;
+        const cp2y = pts[i + 1].y - tangents[i + 1] * seg;
+        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${pts[i + 1].x.toFixed(2)} ${pts[i + 1].y.toFixed(2)}`;
+    }
+    return d;
+}
+
 function renderSvg(kind, data, colors, width = 300, height = 180) {
     const pal = colors && colors.length ? colors : palettes.sky;
     if (!Array.isArray(data) || !data.length) {
-        return '<div class="grid h-full place-items-center text-xs font-medium text-slate-600">Belum ada data</div>';
+        return '<div class="grid h-full place-items-center text-xs font-medium text-[#64748B]">Belum ada data</div>';
     }
+
+    const uid = Math.random().toString(36).slice(2, 8);
 
     if (kind === 'number') {
         const sum = data.reduce((acc, item) => acc + (Number(item.v) || 0), 0);
+        const avg = data.length > 0 ? sum / data.length : 0;
         const top = [...data].sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0))[0];
         return `
-            <div class="flex h-full flex-col items-center justify-center rounded-xl bg-[#f6f9fc] px-4 text-center">
-                <p class="text-4xl font-extrabold tracking-tight tabular-nums" style="color: ${pal[0]}">${sum.toLocaleString('id-ID')}</p>
-                <p class="mt-2 text-xs font-semibold text-slate-700">${data.length} segmen terukur</p>
-                ${top ? `<p class="mt-1 max-w-full truncate text-[11px] font-medium text-slate-600">Tertinggi: ${escapeAttr(top.n)} (${Number(top.v).toLocaleString('id-ID')})</p>` : ''}
+            <div class="sd-chart-fade-up flex h-full flex-col items-start justify-center px-2 py-4">
+                <p class="text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747] sm:text-[32px]">${sum.toLocaleString('id-ID')}</p>
+                <p class="mt-2.5 text-xs font-medium tabular-nums text-[#64748B]">
+                    ${data.length} segmen · Rata-rata ${fmtCompact(Math.round(avg * 10) / 10)}
+                </p>
+                ${top ? `<p class="mt-1 max-w-full truncate text-xs text-[#475569]">Tertinggi: <span class="font-semibold text-[#0F2747]">${escapeAttr(top.n)}</span> (${Number(top.v).toLocaleString('id-ID')})</p>` : ''}
             </div>
         `;
     }
@@ -203,13 +264,13 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
         const isDonut = kind === 'donut';
         const cx = width / 2;
         const cy = height / 2;
-        const R = Math.min(width, height) / 2 - 8;
-        const r = isDonut ? R * 0.68 : 0;
+        const R = Math.max(36, Math.min(width, height) / 2 - 12);
+        const r = isDonut ? R * 0.72 : 0;
 
         if (total <= 0) {
             const ring = isDonut
-                ? `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="#e2e8f0" stroke-width="${R - r}" />`
-                : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#e2e8f0" />`;
+                ? `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="#E2E8F0" stroke-width="${R - r}" />`
+                : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#E2E8F0" />`;
             return `<svg viewBox="0 0 ${width} ${height}" class="h-full w-full">${ring}</svg>`;
         }
 
@@ -218,13 +279,13 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             const d = nonZero[0];
             const idx = data.indexOf(d);
             const color = pal[idx % pal.length];
-            const tip = escapeAttr(`${d.n}: ${d.v.toLocaleString('id-ID')}`);
+            const tip = escapeAttr(`${d.n}: ${d.v.toLocaleString('id-ID')} (100%)`);
             const valLabel = escapeAttr(Number(d.v).toLocaleString('id-ID'));
-            const nameLabel = escapeAttr(d.n);
+            const nameLabel = escapeAttr(shortLabel(d.n, 16));
             const shape = isDonut
-                ? `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${color}" stroke-width="${R - r}" data-chart-tip="${tip}" data-donut-val="${valLabel}" data-donut-label="${nameLabel}" />`
-                : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" stroke="#ffffff" stroke-width="2.5" data-chart-tip="${tip}" />`;
-            return `<svg viewBox="0 0 ${width} ${height}" class="h-full w-full">${shape}</svg>`;
+                ? `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${color}" stroke-width="${R - r}" data-chart-idx="${idx}" data-chart-tip="${tip}" data-donut-val="${valLabel}" data-donut-label="${nameLabel}" class="sd-chart-el cursor-pointer" />`
+                : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" stroke="#FFFFFF" stroke-width="2" data-chart-idx="${idx}" data-chart-tip="${tip}" class="sd-chart-el cursor-pointer" />`;
+            return `<svg viewBox="0 0 ${width} ${height}" class="sd-chart-pop h-full w-full">${shape}</svg>`;
         }
 
         let currentAngle = -Math.PI / 2;
@@ -248,9 +309,9 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
                 const y3 = cy + r * Math.sin(endAngle);
                 const x4 = cx + r * Math.cos(currentAngle);
                 const y4 = cy + r * Math.sin(currentAngle);
-                pathData = `M ${x1} ${y1} A ${R} ${R} 0 ${largeArc} 1 ${x2} ${y2} L ${x3} ${y3} A ${r} ${r} 0 ${largeArc} 0 ${x4} ${y4} Z`;
+                pathData = `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
             } else {
-                pathData = `M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                pathData = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
             }
 
             const color = pal[i % pal.length];
@@ -258,29 +319,29 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             const donutAttrs = isDonut
                 ? ` data-donut-val="${escapeAttr(val.toLocaleString('id-ID'))}" data-donut-label="${escapeAttr(shortLabel(d.n, 16))}"`
                 : '';
-            paths += `<path d="${pathData}" fill="${color}" stroke="#ffffff" stroke-width="2.5" class="transition-opacity duration-150 hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"${donutAttrs}><title>${tip}</title></path>`;
+            paths += `<path d="${pathData}" fill="${color}" stroke="#FFFFFF" stroke-width="2" class="sd-chart-el cursor-pointer" data-chart-idx="${i}" data-chart-tip="${tip}"${donutAttrs}><title>${tip}</title></path>`;
             currentAngle = endAngle;
         });
 
-        return `<svg viewBox="0 0 ${width} ${height}" class="h-full w-full">${paths}</svg>`;
+        return `<svg viewBox="0 0 ${width} ${height}" class="sd-chart-pop h-full w-full">${paths}</svg>`;
     }
 
     if (kind === 'bar') {
         const padL = 42;
-        const padR = 16;
+        const padR = 14;
         const padT = 22;
         const n = data.length;
-        const showX = n <= 8;
-        const padB = showX ? 30 : 12;
+        const showX = n <= 9;
+        const padB = showX ? 28 : 10;
         const maxVal = Math.max(...data.map((d) => Number(d.v) || 0), 1);
-        const usableW = Math.max(80, width - padL - padR);
-        const gap = n <= 3 ? 22 : Math.min(14, Math.max(4, Math.floor(usableW / (n * 3.5))));
+        const usableW = Math.max(100, width - padL - padR);
+        const gap = n <= 3 ? 32 : Math.min(22, Math.max(8, Math.floor(usableW / (n * 2.6))));
         const rawBarW = (usableW - (n - 1) * gap) / n;
-        const barW = Math.min(64, Math.max(rawBarW, 4));
+        const barW = Math.min(32, Math.max(rawBarW, 7));
         const totalBarsW = n * barW + Math.max(0, n - 1) * gap;
         const viewW = Math.max(width, padL + padR + totalBarsW);
         const startX = totalBarsW < usableW ? padL + (usableW - totalBarsW) / 2 : padL;
-        const plotH = Math.max(40, height - padT - padB);
+        const plotH = Math.max(48, height - padT - padB);
 
         const ticks = maxVal <= 2 ? [0, 1] : [0, 0.5, 1];
         const gridLines = ticks
@@ -289,108 +350,102 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
                 const val = maxVal * (1 - t);
                 const label = t === 1 ? '0' : fmtCompact(maxVal >= 4 ? Math.round(val) : Math.round(val * 10) / 10);
                 return `
-                    <line x1="${padL}" y1="${gy}" x2="${viewW - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(label)}</text>
+                    <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${viewW - padR}" y2="${gy.toFixed(1)}" stroke="${t === 1 ? '#CBD5E1' : '#E2E8F0'}" stroke-width="1" stroke-opacity="${t === 1 ? '0.9' : '0.65'}" ${t < 1 ? 'stroke-dasharray="2 4"' : ''} />
+                    <text x="${padL - 8}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(label)}</text>
                 `;
             })
             .join('');
 
-        let tracks = '';
         let rects = '';
         let valLabels = '';
         let xLabels = '';
-        const labelLimit = n <= 3 ? 20 : n <= 5 ? 13 : 9;
+        const labelLimit = n <= 3 ? 20 : n <= 5 ? 14 : 10;
 
         data.forEach((d, i) => {
             const val = Math.max(0, Number(d.v) || 0);
-            const barH = Math.max((val / maxVal) * plotH, val > 0 ? 4 : 0);
+            const barH = Math.max((val / maxVal) * plotH, val > 0 ? 6 : 0);
             const x = startX + i * (barW + gap);
             const y = height - padB - barH;
             const color = pal[i % pal.length];
-            const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
-            tracks += `<rect x="${x}" y="${padT}" width="${barW}" height="${plotH}" rx="5" fill="#f1f5f9" />`;
-            rects += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="5" ry="5" fill="${color}" class="transition-opacity hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
+            const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')} (${fmtPct(val, total)})`);
+            const rx = Math.min(8, Math.round(barW * 0.38));
+            const delay = Math.min(i * 35, 240);
+            rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="${rx}" ry="${rx}" fill="${color}" class="sd-chart-el sd-chart-bar-rise cursor-pointer" style="animation-delay:${delay}ms" data-chart-idx="${i}" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
             if (n <= 10) {
-                valLabels += `<text x="${x + barW / 2}" y="${Math.max(12, y - 5)}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(val))}</text>`;
+                valLabels += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F2747" class="sd-chart-el" data-chart-idx="${i}">${escapeAttr(fmtCompact(val))}</text>`;
             }
             if (showX) {
-                xLabels += `<text x="${x + barW / 2}" y="${height - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(d.n, labelLimit))}</text>`;
+                xLabels += `<text x="${(x + barW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(shortLabel(d.n, labelLimit))}</text>`;
             }
         });
 
-        return `<svg viewBox="0 0 ${viewW} ${height}" class="h-full w-full">${tracks}${gridLines}${rects}${valLabels}${xLabels}</svg>`;
+        return `<svg viewBox="0 0 ${viewW} ${height}" class="h-full w-full">${gridLines}${rects}${valLabels}${xLabels}</svg>`;
     }
 
     if (kind === 'hbar') {
         const n = data.length;
-        const padY = 12;
-        const padL = n <= 12 ? Math.min(126, Math.max(78, Math.round(width * 0.34))) : 14;
+        const padY = 10;
+        const padL = n <= 12 ? Math.min(136, Math.max(88, Math.round(width * 0.3))) : 14;
         const padR = 46;
         const maxVal = Math.max(...data.map((d) => Number(d.v) || 0), 1);
-        const gap = n > 14 ? 3 : n > 8 ? 6 : 10;
-        const barH = Math.min(26, Math.max((height - 2 * padY - (n - 1) * gap) / n, 4));
+        const gap = n > 14 ? 4 : n > 8 ? 8 : 13;
+        const barH = Math.min(14, Math.max((height - 2 * padY - (n - 1) * gap) / n, 6));
         const contentH = 2 * padY + n * barH + Math.max(0, n - 1) * gap;
         const viewH = Math.max(height, contentH);
         const topOffset = contentH < height ? padY + (height - contentH) / 2 : padY;
-        const plotW = Math.max(60, width - padL - padR);
+        const plotW = Math.max(70, width - padL - padR);
 
-        const gridLines = [0, 0.5, 1]
-            .map((t) => {
-                const gx = padL + t * plotW;
-                return `<line x1="${gx}" y1="${padY}" x2="${gx}" y2="${viewH - padY}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 0 ? '1' : '0.65'}" ${t > 0 ? 'stroke-dasharray="3 3"' : ''} />`;
-            })
-            .join('');
-
-        let tracks = '';
         let rects = '';
         let labels = '';
         let catLabels = '';
         data.forEach((d, i) => {
             const val = Math.max(0, Number(d.v) || 0);
-            const barW = Math.max((val / maxVal) * plotW, val > 0 ? 4 : 0);
+            const barW = Math.max((val / maxVal) * plotW, val > 0 ? barH : 0);
             const y = topOffset + i * (barH + gap);
-            const r = barH < 6 ? 2 : 5;
+            const r = barH / 2;
             const color = pal[i % pal.length];
-            const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
-            tracks += `<rect x="${padL}" y="${y}" width="${plotW}" height="${barH}" rx="${r}" fill="#f1f5f9" />`;
-            rects += `<rect x="${padL}" y="${y}" width="${barW}" height="${barH}" rx="${r}" ry="${r}" fill="${color}" class="transition-opacity hover:opacity-85 cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
+            const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')} (${fmtPct(val, total)})`);
+            const delay = Math.min(i * 35, 240);
+            rects += `<rect x="${padL}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="${r.toFixed(1)}" ry="${r.toFixed(1)}" fill="${color}" class="sd-chart-el sd-chart-hbar-grow cursor-pointer" style="animation-delay:${delay}ms" data-chart-idx="${i}" data-chart-tip="${tip}"><title>${tip}</title></rect>`;
             if (n <= 12) {
-                catLabels += `<text x="${padL - 8}" y="${y + barH / 2 + 3.5}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(d.n, 16))}</text>`;
-                labels += `<text x="${padL + plotW + 6}" y="${y + barH / 2 + 3.5}" font-size="10" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(val))}</text>`;
+                catLabels += `<text x="${padL - 10}" y="${(y + barH / 2 + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(shortLabel(d.n, 18))}</text>`;
+                labels += `<text x="${(padL + barW + 8).toFixed(1)}" y="${(y + barH / 2 + 3.5).toFixed(1)}" font-size="10.5" font-weight="600" fill="#0F2747" class="sd-chart-el" data-chart-idx="${i}">${escapeAttr(fmtCompact(val))}</text>`;
             }
         });
 
-        return `<svg viewBox="0 0 ${width} ${viewH}" class="h-full w-full">${tracks}${gridLines}${rects}${catLabels}${labels}</svg>`;
+        return `<svg viewBox="0 0 ${width} ${viewH}" class="h-full w-full">${rects}${catLabels}${labels}</svg>`;
     }
 
-    if (kind === 'line') {
-        const padL = 42;
-        const padR = 18;
+    if (kind === 'line' || kind === 'area') {
+        const isArea = kind === 'area';
+        const padL = 44;
+        const padR = 16;
         const padT = 22;
         const padB = 28;
-        const vals = data.map((d) => Number(d.v) || 0);
-        const maxVal = Math.max(...vals);
-        const minVal = Math.min(...vals);
+        const rawVals = data.map((d) => (isArea ? Math.max(0, Number(d.v) || 0) : Number(d.v) || 0));
+        const maxVal = Math.max(...rawVals, isArea ? 1 : rawVals[0] ?? 1);
+        const minVal = isArea ? 0 : Math.min(...rawVals);
         const n = data.length;
         const range = maxVal - minVal || 1;
-        const plotW = Math.max(60, width - padL - padR);
-        const plotH = Math.max(40, height - padT - padB);
-        const gradId = `sd-lg-${Math.random().toString(36).slice(2, 9)}`;
+        const plotW = Math.max(70, width - padL - padR);
+        const plotH = Math.max(48, height - padT - padB);
+        const gradId = `sd-${kind}-${uid}`;
 
-        const gridLines = [0, 0.5, 1]
+        const ticks = maxVal <= 2 && isArea ? [0, 1] : [0, 0.5, 1];
+        const gridLines = ticks
             .map((t) => {
                 const gy = padT + t * plotH;
                 const val = maxVal === minVal ? maxVal : maxVal - t * range;
-                const displayVal = range >= 4 ? Math.round(val) : Math.round(val * 10) / 10;
+                const displayVal = t === 1 && isArea ? '0' : fmtCompact(range >= 4 ? Math.round(val) : Math.round(val * 10) / 10);
                 return `
-                    <line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(fmtCompact(displayVal))}</text>
+                    <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${width - padR}" y2="${gy.toFixed(1)}" stroke="${t === 1 ? '#CBD5E1' : '#E2E8F0'}" stroke-width="1" />
+                    <text x="${padL - 8}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="500" fill="#64748B">${escapeAttr(displayVal)}</text>
                 `;
             })
             .join('');
 
         const pts = data.map((d, i) => {
-            const val = Number(d.v) || 0;
+            const val = rawVals[i];
             const x = n === 1 ? padL + plotW / 2 : padL + i * (plotW / (n - 1));
             const y = maxVal === minVal
                 ? padT + plotH / 2
@@ -398,118 +453,38 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             return { x, y, v: val, n: d.n };
         });
 
-        const polyPoints = pts.map((p) => `${p.x},${p.y}`).join(' ');
+        const curveD = buildSmoothPath(pts);
         const baselineY = height - padB;
-        const areaPoints = n > 1
-            ? `${pts[0].x},${baselineY} ${polyPoints} ${pts[pts.length - 1].x},${baselineY}`
+        const areaD = isArea && n > 1
+            ? `${curveD} L ${pts[pts.length - 1].x.toFixed(2)} ${baselineY.toFixed(2)} L ${pts[0].x.toFixed(2)} ${baselineY.toFixed(2)} Z`
             : '';
 
-        const xLabels = n <= 6
+        const xLabels = n <= 7
             ? pts.map((p, idx) => {
                 const anchor = idx === 0 && n > 2 ? 'start' : idx === n - 1 && n > 2 ? 'end' : 'middle';
-                return `<text x="${p.x}" y="${height - 8}" text-anchor="${anchor}" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(p.n, n <= 3 ? 16 : 9))}</text>`;
+                return `<text x="${p.x.toFixed(1)}" y="${height - 8}" text-anchor="${anchor}" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(shortLabel(p.n, n <= 3 ? 16 : 10))}</text>`;
             }).join('')
             : `
-                <text x="${pts[0].x}" y="${height - 8}" text-anchor="start" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[0].n, 12))}</text>
-                <text x="${pts[pts.length - 1].x}" y="${height - 8}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[pts.length - 1].n, 12))}</text>
+                <text x="${pts[0].x.toFixed(1)}" y="${height - 8}" text-anchor="start" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(shortLabel(pts[0].n, 14))}</text>
+                <text x="${pts[pts.length - 1].x.toFixed(1)}" y="${height - 8}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475569">${escapeAttr(shortLabel(pts[pts.length - 1].n, 14))}</text>
             `;
 
         const circles = pts
-            .map((p) => {
+            .map((p, i) => {
                 const tip = escapeAttr(`${p.n}: ${p.v.toLocaleString('id-ID')}`);
                 const label = n <= 7
-                    ? `<text x="${p.x}" y="${Math.max(12, p.y - 8)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(p.v))}</text>`
+                    ? `<text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F2747" class="sd-chart-el" data-chart-idx="${i}">${escapeAttr(fmtCompact(p.v))}</text>`
                     : '';
-                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>${label}`;
+                return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${pal[0]}" stroke="#FFFFFF" stroke-width="1.6" class="sd-chart-el cursor-pointer" data-chart-idx="${i}" data-chart-tip="${tip}"><title>${tip}</title></circle>${label}`;
             })
             .join('');
 
         return `
-            <svg viewBox="0 0 ${width} ${height}" class="h-full w-full">
-                <defs>
-                    <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="${pal[1] || pal[0]}" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="${pal[1] || pal[0]}" stop-opacity="0" />
-                    </linearGradient>
-                </defs>
+            <svg viewBox="0 0 ${width} ${height}" class="sd-chart-fade-up h-full w-full">
+                ${isArea ? `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${pal[0]}" stop-opacity="0.16" /><stop offset="100%" stop-color="${pal[0]}" stop-opacity="0" /></linearGradient></defs>` : ''}
                 ${gridLines}
-                ${areaPoints ? `<polygon points="${areaPoints}" fill="url(#${gradId})" />` : ''}
-                ${n > 1 ? `<polyline points="${polyPoints}" fill="none" stroke="${pal[0]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
-                ${circles}
-                ${xLabels}
-            </svg>
-        `;
-    }
-
-    if (kind === 'area') {
-        const padL = 42;
-        const padR = 18;
-        const padT = 22;
-        const padB = 28;
-        const vals = data.map((d) => Math.max(0, Number(d.v) || 0));
-        const maxVal = Math.max(...vals, 1);
-        const n = data.length;
-        const plotW = Math.max(60, width - padL - padR);
-        const plotH = Math.max(40, height - padT - padB);
-        const gradId = `sd-ag-${Math.random().toString(36).slice(2, 9)}`;
-
-        const ticks = maxVal <= 2 ? [0, 1] : [0, 0.5, 1];
-        const gridLines = ticks
-            .map((t) => {
-                const gy = padT + t * plotH;
-                const val = maxVal * (1 - t);
-                const label = t === 1 ? '0' : fmtCompact(maxVal >= 4 ? Math.round(val) : Math.round(val * 10) / 10);
-                return `
-                    <line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-opacity="${t === 1 ? '1' : '0.65'}" ${t < 1 ? 'stroke-dasharray="3 3"' : ''} />
-                    <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${escapeAttr(label)}</text>
-                `;
-            })
-            .join('');
-
-        const pts = data.map((d, i) => {
-            const val = Math.max(0, Number(d.v) || 0);
-            const x = n === 1 ? padL + plotW / 2 : padL + i * (plotW / (n - 1));
-            const y = height - padB - (val / maxVal) * plotH;
-            return { x, y, v: val, n: d.n };
-        });
-
-        const polyPoints = pts.map((p) => `${p.x},${p.y}`).join(' ');
-        const baselineY = height - padB;
-        const areaPoints = n > 1
-            ? `${pts[0].x},${baselineY} ${polyPoints} ${pts[pts.length - 1].x},${baselineY}`
-            : '';
-
-        const xLabels = n <= 6
-            ? pts.map((p, idx) => {
-                const anchor = idx === 0 && n > 2 ? 'start' : idx === n - 1 && n > 2 ? 'end' : 'middle';
-                return `<text x="${p.x}" y="${height - 8}" text-anchor="${anchor}" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(p.n, n <= 3 ? 16 : 9))}</text>`;
-            }).join('')
-            : `
-                <text x="${pts[0].x}" y="${height - 8}" text-anchor="start" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[0].n, 12))}</text>
-                <text x="${pts[pts.length - 1].x}" y="${height - 8}" text-anchor="end" font-size="9.5" font-weight="600" fill="#334155">${escapeAttr(shortLabel(pts[pts.length - 1].n, 12))}</text>
-            `;
-
-        const circles = pts
-            .map((p) => {
-                const tip = escapeAttr(`${p.n}: ${p.v.toLocaleString('id-ID')}`);
-                const label = n <= 7
-                    ? `<text x="${p.x}" y="${Math.max(12, p.y - 8)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${escapeAttr(fmtCompact(p.v))}</text>`
-                    : '';
-                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${pal[0]}" stroke="#ffffff" stroke-width="2" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>${label}`;
-            })
-            .join('');
-
-        return `
-            <svg viewBox="0 0 ${width} ${height}" class="h-full w-full">
-                <defs>
-                    <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="${pal[0]}" stop-opacity="0.38" />
-                        <stop offset="100%" stop-color="${pal[1] || pal[0]}" stop-opacity="0.04" />
-                    </linearGradient>
-                </defs>
-                ${gridLines}
-                ${areaPoints ? `<polygon points="${areaPoints}" fill="url(#${gradId})" />` : ''}
-                ${n > 1 ? `<polyline points="${polyPoints}" fill="none" stroke="${pal[0]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+                ${areaD ? `<path d="${areaD}" fill="url(#${gradId})" />` : ''}
+                ${n > 1 ? `<path d="${curveD}" fill="none" stroke="${pal[0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />` : ''}
                 ${circles}
                 ${xLabels}
             </svg>
@@ -519,7 +494,7 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
     if (kind === 'radar') {
         const cx = width / 2;
         const cy = height / 2;
-        const R = Math.max(24, Math.min(width, height) / 2 - 30);
+        const R = Math.max(28, Math.min(width, height) / 2 - 28);
         const vals = data.map((d) => Math.max(0, Number(d.v) || 0));
         const maxVal = Math.max(...vals, 1);
         const n = data.length;
@@ -531,12 +506,7 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
         let grid = '';
         [0.33, 0.66, 1].forEach((frac) => {
             const r = R * frac;
-            const gPts = [];
-            for (let i = 0; i < n; i++) {
-                const angle = -Math.PI / 2 + (i / n) * 2 * Math.PI;
-                gPts.push(`${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`);
-            }
-            grid += `<polygon points="${gPts.join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="1" />`;
+            grid += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${frac === 1 ? '' : '2 3'}" />`;
         });
 
         let axes = '';
@@ -551,20 +521,20 @@ function renderSvg(kind, data, colors, width = 300, height = 180) {
             const ax = cx + R * Math.cos(angle);
             const ay = cy + R * Math.sin(angle);
             const lx = cx + (R + 14) * Math.cos(angle);
-            const ly = cy + (R + 14) * Math.sin(angle) + 3;
+            const ly = cy + (R + 14) * Math.sin(angle) + 3.5;
             const anchor = Math.cos(angle) > 0.2 ? 'start' : Math.cos(angle) < -0.2 ? 'end' : 'middle';
-            axes += `<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#e2e8f0" stroke-width="1" />`;
-            axisLabels += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="9" font-weight="600" fill="#475569">${escapeAttr(shortLabel(d.n, 11))}</text>`;
+            axes += `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`;
+            axisLabels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="10" font-weight="500" fill="#475569">${escapeAttr(shortLabel(d.n, 12))}</text>`;
             const tip = escapeAttr(`${d.n}: ${val.toLocaleString('id-ID')}`);
-            dots += `<circle cx="${px}" cy="${py}" r="4" fill="${pal[0]}" stroke="#ffffff" stroke-width="1.5" class="cursor-pointer" data-chart-tip="${tip}"><title>${tip}</title></circle>`;
-            return `${px},${py}`;
+            dots += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="${pal[0]}" stroke="#FFFFFF" stroke-width="1.5" class="sd-chart-el cursor-pointer" data-chart-idx="${i}" data-chart-tip="${tip}"><title>${tip}</title></circle>`;
+            return `${px.toFixed(1)},${py.toFixed(1)}`;
         });
 
         return `
-            <svg viewBox="0 0 ${width} ${height}" class="h-full w-full">
+            <svg viewBox="0 0 ${width} ${height}" class="sd-chart-pop h-full w-full">
                 ${grid}
                 ${axes}
-                <polygon points="${pts.join(' ')}" fill="${pal[1] || pal[0]}" fill-opacity="0.24" stroke="${pal[0]}" stroke-width="2" />
+                <polygon points="${pts.join(' ')}" fill="${pal[0]}" fill-opacity="0.14" stroke="${pal[0]}" stroke-width="1.8" stroke-linejoin="round" />
                 ${dots}
                 ${axisLabels}
             </svg>
@@ -681,8 +651,43 @@ function initTooltips() {
     if (document.getElementById('sd-chart-tooltip')) return;
     const tip = document.createElement('div');
     tip.id = 'sd-chart-tooltip';
-    tip.className = 'pointer-events-none fixed z-[80] hidden rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg';
+    tip.className = 'pointer-events-none fixed z-[80] hidden rounded-md bg-[#0F2747] px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-white shadow-sm';
     document.body.appendChild(tip);
+
+    const setCardSpotlight = (card, activeIdx) => {
+        if (!card) return;
+        const chartEls = card.querySelectorAll('[data-chart-idx]');
+        const legendEls = card.querySelectorAll('[data-legend-idx]');
+        if (activeIdx === null) {
+            card.removeAttribute('data-spotlight-active');
+            chartEls.forEach((el) => el.classList.remove('is-dimmed', 'is-focused'));
+            legendEls.forEach((el) => el.classList.remove('is-dimmed', 'is-focused'));
+            return;
+        }
+        card.setAttribute('data-spotlight-active', 'true');
+        chartEls.forEach((el) => {
+            const match = el.getAttribute('data-chart-idx') === activeIdx;
+            el.classList.toggle('is-focused', match);
+            el.classList.toggle('is-dimmed', !match);
+        });
+        legendEls.forEach((el) => {
+            const match = el.getAttribute('data-legend-idx') === activeIdx;
+            el.classList.toggle('is-focused', match);
+            el.classList.toggle('is-dimmed', !match);
+        });
+    };
+
+    const restoreDonutCenter = (donutCard) => {
+        if (!donutCard) return;
+        const totalEl = donutCard.querySelector('[data-donut-total]');
+        const subEl = donutCard.querySelector('[data-donut-sub]');
+        if (totalEl && donutCard.dataset.defaultTotal !== undefined) {
+            totalEl.textContent = donutCard.dataset.defaultTotal;
+        }
+        if (subEl && donutCard.dataset.defaultSub !== undefined) {
+            subEl.textContent = donutCard.dataset.defaultSub;
+        }
+    };
 
     document.addEventListener('mouseover', (e) => {
         const target = e.target?.closest?.('[data-chart-tip]');
@@ -693,13 +698,22 @@ function initTooltips() {
             tip.classList.remove('hidden');
         }
 
-        const donutSlice = e.target?.closest?.('[data-donut-val]');
-        const donutCard = donutSlice?.closest?.('[data-donut-card]');
-        if (donutSlice && donutCard) {
-            const totalEl = donutCard.querySelector('[data-donut-total]');
-            const subEl = donutCard.querySelector('[data-donut-sub]');
-            if (totalEl) totalEl.textContent = donutSlice.getAttribute('data-donut-val') || '';
-            if (subEl) subEl.textContent = donutSlice.getAttribute('data-donut-label') || '';
+        const chartEl = e.target?.closest?.('[data-chart-idx]');
+        const legendEl = e.target?.closest?.('[data-legend-idx]');
+        const activeTrigger = chartEl || legendEl;
+        const card = activeTrigger?.closest?.('[data-donut-card]');
+        if (activeTrigger && card) {
+            const idx = activeTrigger.getAttribute('data-chart-idx') ?? activeTrigger.getAttribute('data-legend-idx');
+            setCardSpotlight(card, idx);
+            const donutSource = activeTrigger.hasAttribute('data-donut-val')
+                ? activeTrigger
+                : card.querySelector(`[data-chart-idx="${idx}"][data-donut-val]`);
+            if (donutSource) {
+                const totalEl = card.querySelector('[data-donut-total]');
+                const subEl = card.querySelector('[data-donut-sub]');
+                if (totalEl) totalEl.textContent = donutSource.getAttribute('data-donut-val') || '';
+                if (subEl) subEl.textContent = donutSource.getAttribute('data-donut-label') || '';
+            }
         }
     });
 
@@ -713,24 +727,51 @@ function initTooltips() {
         tip.style.top = `${top}px`;
     });
 
+    document.addEventListener('click', (e) => {
+        const activeTrigger = e.target?.closest?.('[data-chart-idx], [data-legend-idx]');
+        if (!activeTrigger) {
+            tip.classList.add('hidden');
+            return;
+        }
+        const card = activeTrigger.closest?.('[data-donut-card]');
+        const idx = activeTrigger.getAttribute('data-chart-idx') ?? activeTrigger.getAttribute('data-legend-idx');
+        if (card) {
+            setCardSpotlight(card, idx);
+            const donutSource = activeTrigger.hasAttribute('data-donut-val')
+                ? activeTrigger
+                : card.querySelector(`[data-chart-idx="${idx}"][data-donut-val]`);
+            if (donutSource) {
+                const totalEl = card.querySelector('[data-donut-total]');
+                const subEl = card.querySelector('[data-donut-sub]');
+                if (totalEl) totalEl.textContent = donutSource.getAttribute('data-donut-val') || '';
+                if (subEl) subEl.textContent = donutSource.getAttribute('data-donut-label') || '';
+            }
+        }
+        const tipText = activeTrigger.getAttribute('data-chart-tip');
+        if (tipText) {
+            tip.textContent = tipText;
+            tip.classList.remove('hidden');
+            const rect = activeTrigger.getBoundingClientRect();
+            const tipRect = tip.getBoundingClientRect();
+            const left = Math.min(Math.max(8, rect.left + rect.width / 2 - tipRect.width / 2), window.innerWidth - tipRect.width - 12);
+            const top = Math.max(8, rect.top - tipRect.height - 8);
+            tip.style.left = `${left}px`;
+            tip.style.top = `${top}px`;
+        }
+    });
+
     document.addEventListener('mouseout', (e) => {
         if (e.target?.closest?.('[data-chart-tip]')) {
             tip.classList.add('hidden');
         }
 
-        const donutSlice = e.target?.closest?.('[data-donut-val]');
-        const donutCard = donutSlice?.closest?.('[data-donut-card]');
-        if (donutSlice && donutCard) {
-            const nextSlice = e.relatedTarget?.closest?.('[data-donut-val]');
-            if (!nextSlice || !donutCard.contains(nextSlice)) {
-                const totalEl = donutCard.querySelector('[data-donut-total]');
-                const subEl = donutCard.querySelector('[data-donut-sub]');
-                if (totalEl && donutCard.dataset.defaultTotal !== undefined) {
-                    totalEl.textContent = donutCard.dataset.defaultTotal;
-                }
-                if (subEl && donutCard.dataset.defaultSub !== undefined) {
-                    subEl.textContent = donutCard.dataset.defaultSub;
-                }
+        const activeTrigger = e.target?.closest?.('[data-chart-idx], [data-legend-idx]');
+        const card = activeTrigger?.closest?.('[data-donut-card]');
+        if (activeTrigger && card) {
+            const nextTrigger = e.relatedTarget?.closest?.('[data-chart-idx], [data-legend-idx]');
+            if (!nextTrigger || !card.contains(nextTrigger)) {
+                setCardSpotlight(card, null);
+                restoreDonutCenter(card);
             }
         }
     });
@@ -838,6 +879,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginPdhMount) {
         import('./react/mountLoginPdhStage.tsx')
             .then((mod) => mod.mountLoginPdhStage(loginPdhMount))
+            .catch(() => {});
+    }
+
+    const siteFooterMount = document.getElementById('sd-site-footer-root');
+    if (siteFooterMount) {
+        import('./react/mountSiteFooter.tsx')
+            .then((mod) => mod.mountSiteFooter(siteFooterMount))
             .catch(() => {});
     }
 });

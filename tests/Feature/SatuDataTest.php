@@ -82,10 +82,12 @@ class SatuDataTest extends TestCase
         $this->get('/dataset')
             ->assertStatus(200)
             ->assertSee('Belum ada dataset yang diterbitkan', false)
-            ->assertSee('Katalog dataset resmi dan arsip data berkala Program Studi Sistem Informasi UNUSA dalam format CSV dan XLSX.', false)
+            ->assertSee('Katalog dataset resmi dan arsip data Program Studi Sistem Informasi UNUSA.', false)
             ->assertDontSee('Arsip Data (Link)', false)
             ->assertDontSee('Kategori Aktif', false)
-            ->assertDontSee('sd-royal-glass', false);
+            ->assertDontSee('sd-royal-glass', false)
+            ->assertDontSee('Dataset CSV/XLSX', false)
+            ->assertDontSee('font-mono', false);
 
         $this->get('/pengisian-data')
             ->assertStatus(200)
@@ -3198,11 +3200,16 @@ class SatuDataTest extends TestCase
         $this->assertFileExists(resource_path('js/registry/default/motion/variable-font-cursor-proximity.tsx'));
         $this->assertFileExists(public_path('images/logo-satudata.png'));
         $this->assertFileExists(resource_path('js/components/ui/beranda-hero.tsx'));
+        $this->assertFileExists(resource_path('js/components/ui/site-footer.tsx'));
         $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
 
         $this->get(route('beranda'))
             ->assertStatus(200)
             ->assertSee('images/logo-satudata.png', false)
+            ->assertSee('brightness-0 invert', false)
+            ->assertDontSee('bg-white/95 p-1 shadow-sm ring-1 ring-white/40', false)
+            ->assertSee('id="sd-site-footer-root"', false)
+            ->assertSee('data-site-footer="animated"', false)
             ->assertSee('id="sd-beranda-hero-root"', false)
             ->assertSee('data-hero-observatory="true"', false)
             ->assertDontSee('data-hero-pdh="true"', false)
@@ -3225,5 +3232,258 @@ class SatuDataTest extends TestCase
         $this->assertIsString($scrollAnimatorSource);
         $this->assertStringNotContainsString('scrollYProgress', $scrollAnimatorSource);
         $this->assertStringNotContainsString('h-[3px]', $scrollAnimatorSource);
+    }
+
+    public function test_private_dataset_request_with_surat_permohonan_upload_and_staff_review(): void
+    {
+        Storage::fake('local');
+
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $mhs = User::query()->where('nim', '1462200031')->firstOrFail();
+        $cat = Category::query()->firstOrFail();
+
+        $privateDs = Dataset::create([
+            'code' => 'DS-PRIV-SURAT-01',
+            'id_kategori' => $cat->id,
+            'judul' => 'Dataset Private Surat Permohonan 2026',
+            'deskripsi' => 'Dataset khusus dengan surat permohonan resmi',
+            'tahun' => '2026',
+            'periode' => 'Genap',
+            'tipe_akses' => 'private',
+            'status_publikasi' => 'terpublikasi',
+            'format' => 'XLSX',
+            'kolom' => ['Nama', 'Skor'],
+            'baris' => [['Siti', 98]],
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        // Modal form enforces surat_permohonan, instansi, and pernyataan when require_letter=1
+        $this->postJson(route('dataset.request', $privateDs->code), [
+            'require_letter' => '1',
+            'nama' => 'Budi Santoso',
+            'email' => 'budi@student.unusa.ac.id',
+            'hp' => '081234567891',
+            'nim' => '1462200099',
+            'tujuan' => 'Penelitian / tugas akhir',
+            'deskripsi' => 'Untuk analisis skripsi.',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['instansi', 'surat_permohonan', 'pernyataan']);
+
+        // Reject unsupported executable file extension
+        $badFile = UploadedFile::fake()->create('exploit.php', 10, 'application/x-httpd-php');
+        $this->post(route('dataset.request', $privateDs->code), [
+            'require_letter' => '1',
+            'nama' => 'Budi Santoso',
+            'email' => 'budi@student.unusa.ac.id',
+            'hp' => '081234567891',
+            'nim' => '1462200099',
+            'instansi' => 'S1 Sistem Informasi UNUSA',
+            'status_pemohon' => 'Mahasiswa',
+            'tujuan' => 'Penelitian / tugas akhir',
+            'deskripsi' => 'Untuk analisis skripsi.',
+            'pernyataan' => '1',
+            'surat_permohonan' => $badFile,
+        ], ['Accept' => 'application/json'])->assertStatus(422)
+            ->assertJsonValidationErrors(['surat_permohonan']);
+
+        // Valid submission with official PDF letter
+        $pdfLetter = UploadedFile::fake()->create('Surat_Permohonan_Skripsi_Budi.pdf', 120, 'application/pdf');
+        $okRes = $this->post(route('dataset.request', $privateDs->code), [
+            'require_letter' => '1',
+            'nama' => 'Budi Santoso',
+            'email' => 'budi@student.unusa.ac.id',
+            'hp' => '081234567891',
+            'nim' => '1462200099',
+            'instansi' => 'S1 Sistem Informasi UNUSA',
+            'status_pemohon' => 'Mahasiswa',
+            'tujuan' => 'Penelitian / tugas akhir',
+            'deskripsi' => 'Untuk analisis data skripsi semester genap.',
+            'pernyataan' => '1',
+            'surat_permohonan' => $pdfLetter,
+        ], ['Accept' => 'application/json']);
+
+        $okRes->assertStatus(201)
+            ->assertJsonPath('request.suratNama', 'Surat_Permohonan_Skripsi_Budi.pdf')
+            ->assertJsonPath('request.instansi', 'S1 Sistem Informasi UNUSA')
+            ->assertJsonPath('request.statusPemohon', 'Mahasiswa');
+
+        $reqCode = (string) $okRes->json('request.id');
+        $reqRecord = DataRequest::query()->where('code', $reqCode)->firstOrFail();
+
+        $this->assertTrue($reqRecord->hasLetter());
+        $this->assertSame('PDF', $reqRecord->letterExtension());
+        Storage::disk('local')->assertExists((string) $reqRecord->surat_permohonan_path);
+
+        // Non-staff cannot access staff letter endpoint
+        $this->actingAs($mhs)->get(route('panel.permohonan.letter', $reqCode))->assertStatus(403);
+
+        // Wali Data sees the letter & institution in /panel/permohonan and can view/download it before ACC
+        $this->actingAs($wali)->get(route('panel.permohonan', ['tab' => 'menunggu']))
+            ->assertStatus(200)
+            ->assertSee('Surat_Permohonan_Skripsi_Budi.pdf', false)
+            ->assertSee('S1 Sistem Informasi UNUSA', false)
+            ->assertSee('Lihat surat', false);
+
+        $this->actingAs($wali)->get(route('panel.permohonan.letter', [$reqCode, 'inline' => 1]))
+            ->assertStatus(200);
+        $this->actingAs($wali)->get(route('panel.permohonan.letter', $reqCode))
+            ->assertStatus(200);
+
+        // Wali Data approves (ACC) -> requester unlocks dataset preview
+        $this->actingAs($wali)->post(route('panel.permohonan.decide', $reqCode), [
+            'status' => 'disetujui',
+            'note' => 'Surat permohonan lengkap, akses disetujui.',
+        ])->assertRedirect(route('panel.permohonan', ['tab' => 'menunggu']));
+
+        $this->post(route('logout'));
+        $this->withSession(['my_request_codes' => [$reqCode]])
+            ->get(route('dataset.preview', $privateDs->code))
+            ->assertStatus(200)
+            ->assertJsonPath('id', $privateDs->code);
+    }
+
+    public function test_dedicated_dataset_preview_and_access_request_pages(): void
+    {
+        Storage::fake('local');
+
+        $wali = User::query()->where('nim', 'walidata')->firstOrFail();
+        $cat = Category::query()->firstOrFail();
+
+        $publicDs = Dataset::create([
+            'code' => 'DS-PAGE-PUB-01',
+            'id_kategori' => $cat->id,
+            'judul' => 'Sebaran Mahasiswa Aktif SI 2026',
+            'deskripsi' => 'Rekap jumlah mahasiswa aktif per angkatan.',
+            'tahun' => '2026',
+            'periode' => 'Ganjil',
+            'tipe_akses' => 'public',
+            'status_publikasi' => 'terpublikasi',
+            'format' => 'XLSX',
+            'kolom' => ['Angkatan', 'Jumlah'],
+            'baris' => [['2024', 120], ['2025', 145]],
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        $privateDs = Dataset::create([
+            'code' => 'DS-PAGE-PRIV-01',
+            'id_kategori' => $cat->id,
+            'judul' => 'Data Tracer Alumni SI 2026',
+            'deskripsi' => 'Dataset private alumni memerlukan surat permohonan.',
+            'tahun' => '2026',
+            'periode' => 'Genap',
+            'tipe_akses' => 'private',
+            'status_publikasi' => 'terpublikasi',
+            'format' => 'XLSX',
+            'kolom' => ['Nama', 'Status'],
+            'baris' => [['Nadia Rahma', 'Bekerja']],
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        $draftDs = Dataset::create([
+            'code' => 'DS-PAGE-DRAFT-01',
+            'id_kategori' => $cat->id,
+            'judul' => 'Dataset Draft Belum Terbit',
+            'deskripsi' => 'Belum terbit',
+            'tahun' => '2026',
+            'periode' => 'Ganjil',
+            'tipe_akses' => 'public',
+            'status_publikasi' => 'draft',
+            'format' => 'CSV',
+            'kolom' => ['Item'],
+            'baris' => [['Draft']],
+            'dibuat_oleh' => $wali->id,
+        ]);
+
+        // Katalog /dataset tidak lagi memakai modal lama dan sudah menyediakan tautan halaman terpisah
+        $this->get(route('dataset'))
+            ->assertStatus(200)
+            ->assertSee('previewPageUrl', false)
+            ->assertSee('requestPageUrl', false)
+            ->assertDontSee('modal-preview-title', false)
+            ->assertDontSee('modal-form-title', false)
+            ->assertDontSee('modal-status-title', false)
+            ->assertDontSee('font-mono', false);
+
+        // Dataset draft tetap diblokir pada kedua halaman baru
+        $this->get(route('dataset.pratinjau', $draftDs->code))->assertStatus(403);
+        $this->get(route('dataset.ajukan', $draftDs->code))->assertStatus(403);
+
+        // Halaman Pratinjau Dataset publik tampil penuh
+        $this->get(route('dataset.pratinjau', $publicDs->code))
+            ->assertStatus(200)
+            ->assertSee('Sebaran Mahasiswa Aktif SI 2026', false)
+            ->assertSee('Angkatan', false)
+            ->assertSee('145', false)
+            ->assertSee(route('dataset.download', [$publicDs->code, 'csv']), false)
+            ->assertSee(route('dataset.download', [$publicDs->code, 'xlsx']), false)
+            ->assertSee('Kembali ke Dataset', false)
+            ->assertDontSee('font-mono', false)
+            ->assertDontSee('Wali Data', false);
+
+        // Guest membuka pratinjau private diarahkan ke halaman pengajuan akses
+        $this->get(route('dataset.pratinjau', $privateDs->code))
+            ->assertRedirect(route('dataset.ajukan', $privateDs->code))
+            ->assertSessionHas('info');
+
+        // Halaman Pengajuan Akses tampil dengan form standar & lampiran surat
+        $this->get(route('dataset.ajukan', $privateDs->code))
+            ->assertStatus(200)
+            ->assertSee('Data Tracer Alumni SI 2026', false)
+            ->assertSee('name="surat_permohonan"', false)
+            ->assertSee('name="instansi"', false)
+            ->assertSee('name="pernyataan"', false)
+            ->assertDontSee('font-mono', false)
+            ->assertDontSee('Wali Data', false);
+
+        // Pengiriman form multipart non-JSON diarahkan kembali ke halaman pengajuan dengan status menunggu
+        $pdfLetter = UploadedFile::fake()->create('Surat_Izin_Penelitian_Halaman.pdf', 96, 'application/pdf');
+        $postRes = $this->post(route('dataset.request', $privateDs->code), [
+            'require_letter' => '1',
+            'nama' => 'Rina Kartika',
+            'email' => 'rina@student.unusa.ac.id',
+            'hp' => '081355667788',
+            'nim' => '1462200077',
+            'instansi' => 'S1 Sistem Informasi UNUSA',
+            'status_pemohon' => 'Mahasiswa',
+            'tujuan' => 'Penelitian / tugas akhir',
+            'deskripsi' => 'Untuk analisis tracer study skripsi.',
+            'pernyataan' => '1',
+            'surat_permohonan' => $pdfLetter,
+        ]);
+
+        $postRes->assertRedirect(route('dataset.ajukan', $privateDs->code))
+            ->assertSessionHas('request_sent_code')
+            ->assertSessionHas('success');
+
+        $reqCode = (string) session('request_sent_code');
+        $this->assertNotEmpty($reqCode);
+
+        $this->withSession(['my_request_codes' => [$reqCode]])
+            ->get(route('dataset.ajukan', $privateDs->code))
+            ->assertStatus(200)
+            ->assertSee($reqCode, false)
+            ->assertSee('Surat_Izin_Penelitian_Halaman.pdf', false)
+            ->assertSee('Menunggu verifikasi', false);
+
+        // Setelah ACC oleh Wali Data, pemohon dapat membuka halaman Pratinjau Dataset private
+        $this->actingAs($wali)->post(route('panel.permohonan.decide', $reqCode), [
+            'status' => 'disetujui',
+            'note' => 'Surat permohonan lengkap, disetujui.',
+        ])->assertRedirect(route('panel.permohonan', ['tab' => 'menunggu']));
+
+        $this->post(route('logout'));
+
+        $this->withSession(['my_request_codes' => [$reqCode]])
+            ->get(route('dataset.pratinjau', $privateDs->code))
+            ->assertStatus(200)
+            ->assertSee('Akses Private Terbuka', false)
+            ->assertSee('Nadia Rahma', false)
+            ->assertSee(route('dataset.download', [$privateDs->code, 'xlsx']), false);
+
+        $this->withSession(['my_request_codes' => [$reqCode]])
+            ->get(route('dataset.ajukan', $privateDs->code))
+            ->assertStatus(200)
+            ->assertSee('Akses dataset sudah terbuka', false)
+            ->assertSee(route('dataset.pratinjau', $privateDs->code), false);
     }
 }

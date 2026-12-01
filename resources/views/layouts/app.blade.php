@@ -20,7 +20,7 @@
     @stack('styles')
 </head>
 @php
-    $hasHeroTop = request()->routeIs('beranda', 'dashboard', 'dataset', 'berita', 'pengisian-data', 'tentang-kami');
+    $hasHeroTop = request()->routeIs('beranda', 'dashboard', 'dataset', 'dataset.pratinjau', 'dataset.ajukan', 'berita', 'pengisian-data', 'tentang-kami');
     $isTransparentLightTop = request()->routeIs('login');
 
     $proximityNavItems = [
@@ -93,17 +93,18 @@
     <!-- Top Header — Floating Frosted Glass Pills (Sunrock-style over Hero, Adaptive White on Scroll) -->
     <header class="{{ ($hasHeroTop || $isTransparentLightTop) ? 'fixed inset-x-0 top-0' : 'sticky top-0' }} z-40 transition-all duration-300"
             x-data="{ scrolled: false, overHero: {{ $hasHeroTop ? 'true' : 'false' }}, transparentLight: {{ $isTransparentLightTop ? 'true' : 'false' }} }"
+            x-init="scrolled = window.scrollY > 36"
             @scroll.window="scrolled = window.scrollY > 36;"
             :class="(overHero && !scrolled && !mobileOpen) ? 'bg-gradient-to-b from-[#0a1d3a]/45 via-[#0a1d3a]/15 to-transparent' : ((transparentLight && !scrolled && !mobileOpen) ? 'bg-transparent' : 'bg-white/90 shadow-[0_10px_30px_-16px_rgba(15,39,71,0.18)] backdrop-blur-xl')">
         <div class="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('beranda') }}" class="group flex min-w-0 items-center gap-2.5">
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-200 group-hover:scale-105 sm:h-10 sm:w-10"
-                      :class="(overHero && !scrolled && !mobileOpen) ? 'bg-white/95 p-1 shadow-sm ring-1 ring-white/40' : 'p-0.5'">
+                <span class="grid h-9 w-9 shrink-0 place-items-center p-0.5 transition-transform duration-200 group-hover:scale-105 sm:h-10 sm:w-10">
                     <img src="{{ asset('images/logo-satudata.png') }}"
                          alt="Logo Satu Data Sistem Informasi UNUSA"
                          width="40"
                          height="40"
-                         class="h-full w-full object-contain" />
+                         class="h-full w-full object-contain transition-[filter] duration-300"
+                         :class="(overHero && !scrolled && !mobileOpen) ? 'brightness-0 invert' : 'brightness-100 invert-0'" />
                 </span>
                 <span class="min-w-0 leading-tight">
                     <span class="block truncate text-[13.5px] font-extrabold tracking-tight transition-colors sm:text-[15px]"
@@ -263,75 +264,94 @@
     </div>
 
     @unless(View::hasSection('hideFooter'))
-        <footer class="relative bg-gradient-to-b from-white via-[#F4F8FD] to-[#EDF4FC] text-[#475569]">
-            <div class="sd-grad-line-center" aria-hidden="true"></div>
-            <div class="grid w-full grid-cols-1 gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10 xl:px-12">
-                <div class="space-y-4">
-                    <a href="{{ route('beranda') }}" class="inline-flex items-center gap-3 font-extrabold text-[#0F2747]">
-                        <img src="{{ asset('images/logo-satudata.png') }}"
-                             alt="Logo Satu Data Sistem Informasi UNUSA"
-                             width="44"
-                             height="44"
-                             class="h-11 w-11 shrink-0 object-contain" />
-                        <span class="leading-tight">
-                            <span class="block text-[15px] font-extrabold tracking-tight text-[#0F2747]">Satu Data Sistem Informasi</span>
-                            <span class="block text-[11px] font-bold tracking-wider text-[#0069A8]">UNUSA</span>
-                        </span>
-                    </a>
-                    <p class="max-w-xs text-xs leading-relaxed text-[#475569]">
-                        {{ $t(
-                            'Portal data terintegrasi Program Studi Sistem Informasi, Universitas Nahdlatul Ulama Surabaya untuk tata kelola data yang akurat dan berkelanjutan.',
-                            'Integrated data portal of the Information Systems Study Program, Universitas Nahdlatul Ulama Surabaya for accurate and sustainable data governance.'
-                        ) }}
-                    </p>
-                </div>
+        @php
+            $footerEmail = $siteProfil?->email ?? 'si@unusa.ac.id';
+            $footerPhone = $siteProfil?->telp ?? '(031) 8291920';
+            $footerAddress = $siteProfil?->alamat ?? 'Kampus B UNUSA, Surabaya';
 
-                <div>
-                    <p class="text-[11px] font-bold tracking-[0.14em] text-[#0069A8] uppercase">{{ $t('Navigasi', 'Navigation') }}</p>
-                    <nav class="mt-4 flex flex-col gap-2.5 text-[13px] font-medium" aria-label="Tautan cepat footer">
-                        <a href="{{ route('beranda') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Beranda', 'Home') }}</a>
-                        <a href="{{ route('dashboard') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">Dashboard</a>
-                        <a href="{{ route('dataset') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">Dataset</a>
-                        <a href="{{ route('berita') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Berita', 'News') }}</a>
-                        <a href="{{ route('tentang-kami') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Tentang kami', 'About us') }}</a>
-                    </nav>
-                </div>
+            $siteFooterProps = [
+                'homeHref' => route('beranda'),
+                'logoSrc' => asset('images/logo-satudata.png'),
+                'brandTitle' => 'Satu Data SI UNUSA',
+                'tagline' => $t(
+                    'Portal data terintegrasi Program Studi Sistem Informasi UNUSA.',
+                    'Integrated data portal of the UNUSA Information Systems Study Program.'
+                ),
+                'copyrightText' => '© '.date('Y').' Satu Data Sistem Informasi UNUSA.',
+                'navAriaLabel' => 'Tautan cepat footer',
+                'columns' => [
+                    [
+                        'heading' => 'Portal',
+                        'items' => [
+                            ['label' => $t('Beranda', 'Home'), 'href' => route('beranda')],
+                            ['label' => 'Dashboard', 'href' => route('dashboard')],
+                            ['label' => 'Dataset', 'href' => route('dataset')],
+                            ['label' => $t('Pengisian Data', 'Data Submission'), 'href' => route('pengisian-data')],
+                        ],
+                    ],
+                    [
+                        'heading' => $t('Program Studi', 'Study Program'),
+                        'items' => [
+                            ['label' => $t('Tentang kami', 'About us'), 'href' => route('tentang-kami')],
+                            ['label' => $t('Berita', 'News'), 'href' => route('berita')],
+                            ['label' => $t('Data Dosen', 'Lecturers'), 'href' => route('beranda').'#dosen'],
+                            ['label' => $t('Kurikulum', 'Curriculum'), 'href' => route('beranda').'#kurikulum'],
+                        ],
+                    ],
+                    [
+                        'heading' => $t('Kontak', 'Contact'),
+                        'items' => [
+                            ['label' => $footerEmail, 'href' => 'mailto:'.$footerEmail],
+                            ['label' => $footerPhone, 'href' => 'tel:'.preg_replace('/[^+\d]/', '', $footerPhone)],
+                            ['label' => $footerAddress],
+                        ],
+                    ],
+                ],
+            ];
+        @endphp
 
-                <div>
-                    <p class="text-[11px] font-bold tracking-[0.14em] text-[#0069A8] uppercase">{{ $t('Layanan Data', 'Data Services') }}</p>
-                    <div class="mt-4 flex flex-col gap-2.5 text-[13px] font-medium">
-                        <a href="{{ route('pengisian-data') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Pengisian Data Sivitas', 'Data Submission') }}</a>
-                        <a href="{{ route('dataset') }}" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Katalog & Arsip Data', 'Dataset & Archive Catalog') }}</a>
-                        <a href="{{ route('beranda') }}#kurikulum" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Kurikulum Prodi', 'Program Curriculum') }}</a>
-                        <a href="{{ route('beranda') }}#dosen" class="w-fit text-[#334155] transition hover:text-[#0069A8]">{{ $t('Direktori Dosen', 'Lecturer Directory') }}</a>
+        <div id="sd-site-footer-root" data-props='@json($siteFooterProps, JSON_HEX_APOS)'>
+            <footer data-site-footer="animated"
+                    class="relative overflow-hidden bg-gradient-to-b from-white via-[#F4F8FD] to-[#EDF4FC] text-[#475569]">
+                <div class="h-[2px] w-full bg-[linear-gradient(90deg,#FFFFFF_0%,#BAE6FD_22%,#0069A8_50%,#BAE6FD_78%,#FFFFFF_100%)]" aria-hidden="true"></div>
+                <div class="mx-auto w-full max-w-[1280px] px-5 py-11 sm:px-8 sm:py-12 lg:px-12">
+                    <div class="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8">
+                        <div class="md:col-span-5">
+                            <a href="{{ $siteFooterProps['homeHref'] }}" class="inline-flex items-center gap-2.5">
+                                <img src="{{ $siteFooterProps['logoSrc'] }}"
+                                     alt="Logo Satu Data Sistem Informasi UNUSA"
+                                     width="30"
+                                     height="30"
+                                     class="h-[30px] w-[30px] shrink-0 object-contain" />
+                                <span class="text-[15.5px] font-extrabold tracking-tight text-[#0F2747]">{{ $siteFooterProps['brandTitle'] }}</span>
+                            </a>
+                            <p class="mt-3 max-w-[270px] text-[13px] leading-relaxed text-[#64748B]">{{ $siteFooterProps['tagline'] }}</p>
+                            <p class="mt-5 text-[12px] tabular-nums text-[#64748B]">{{ $siteFooterProps['copyrightText'] }}</p>
+                        </div>
+
+                        <nav aria-label="{{ $siteFooterProps['navAriaLabel'] }}" class="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 md:col-span-7 md:pl-8">
+                            @foreach($siteFooterProps['columns'] as $fCol)
+                                <div class="min-w-0">
+                                    <p class="text-[12.5px] font-medium text-[#64748B]">{{ $fCol['heading'] }}</p>
+                                    <ul class="mt-3.5 space-y-2.5">
+                                        @foreach($fCol['items'] as $fItem)
+                                            <li>
+                                                @if(!empty($fItem['href']))
+                                                    <a href="{{ $fItem['href'] }}" class="inline-flex py-0.5 text-[13.5px] font-semibold text-[#0F2747] transition-colors hover:text-[#0069A8]">{{ $fItem['label'] }}</a>
+                                                @else
+                                                    <span class="text-[13.5px] leading-relaxed font-medium text-[#475569]">{{ $fItem['label'] }}</span>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endforeach
+                        </nav>
                     </div>
                 </div>
-
-                <div>
-                    <p class="text-[11px] font-bold tracking-[0.14em] text-[#0069A8] uppercase">{{ $t('Kontak', 'Contact') }}</p>
-                    <div class="mt-4 space-y-3 text-[13px] text-[#475569]">
-                        <p class="flex items-start gap-2.5">
-                            <i data-lucide="map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                            <span class="leading-relaxed text-[#475569]">{{ $siteProfil?->alamat ?? 'Kampus B UNUSA, Jl. Jemursari No. 51-57, Surabaya, Jawa Timur 60237' }}</span>
-                        </p>
-                        <p class="flex items-center gap-2.5">
-                            <i data-lucide="mail" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                            <span class="font-medium text-[#0F2747]">{{ $siteProfil?->email ?? 'si@unusa.ac.id' }}</span>
-                        </p>
-                        <p class="flex items-center gap-2.5">
-                            <i data-lucide="phone" class="h-4 w-4 shrink-0 text-[#0069A8]" aria-hidden="true"></i>
-                            <span class="font-medium text-[#0F2747]">{{ $siteProfil?->telp ?? '(031) 8291920' }}</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="sd-grad-line-center" aria-hidden="true"></div>
-            <div class="flex flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-[#64748B] sm:flex-row sm:px-6 lg:px-10 xl:px-12">
-                <p>© {{ date('Y') }} Satu Data Sistem Informasi UNUSA. {{ $t('Seluruh hak cipta dilindungi.', 'All rights reserved.') }}</p>
-                <p class="font-medium text-[#475569]">{{ $t('Portal Data Resmi Program Studi Sistem Informasi UNUSA', 'Official Data Portal of UNUSA Information Systems') }}</p>
-            </div>
-        </footer>
+                <div class="h-[2px] w-full bg-[linear-gradient(90deg,#FFFFFF_0%,#BAE6FD_22%,#0069A8_50%,#BAE6FD_78%,#FFFFFF_100%)]" aria-hidden="true"></div>
+            </footer>
+        </div>
     @endunless
 
     @unless(request()->routeIs('panel.*', 'login'))

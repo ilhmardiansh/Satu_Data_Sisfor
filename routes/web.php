@@ -33,6 +33,8 @@ Route::post('/lang/{locale}', function (string $locale): RedirectResponse {
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/dataset', [DatasetController::class, 'index'])->name('dataset');
+Route::get('/dataset/{dataset:code}/pratinjau', [DatasetController::class, 'showPreviewPage'])->name('dataset.pratinjau');
+Route::get('/dataset/{dataset:code}/ajukan', [DatasetController::class, 'showRequestPage'])->name('dataset.ajukan');
 Route::get('/dataset/{dataset:code}/preview', [DatasetController::class, 'preview'])->name('dataset.preview');
 Route::get('/dataset/{dataset:code}/download/{format}', [DatasetController::class, 'download'])->name('dataset.download');
 Route::post('/dataset/{dataset:code}/request', [DatasetController::class, 'storeRequest'])->name('dataset.request');
@@ -144,6 +146,7 @@ Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): v
         Route::delete('/visualisasi/{visualization:code}', [VisualizationController::class, 'destroy'])->name('visualisasi.destroy');
 
         Route::get('/permohonan', [DataRequestController::class, 'index'])->name('permohonan');
+        Route::get('/permohonan/{dataRequest:code}/surat', [DataRequestController::class, 'downloadLetter'])->name('permohonan.letter');
         Route::post('/permohonan/{dataRequest:code}/decide', [DataRequestController::class, 'decide'])->name('permohonan.decide');
     });
 
