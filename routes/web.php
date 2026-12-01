@@ -37,6 +37,10 @@ Route::post('/dataset/{dataset:code}/request', [DatasetController::class, 'store
 Route::get('/berita', [BeritaController::class, 'index'])->name('berita');
 Route::get('/berita/{code}', [BeritaController::class, 'show'])->name('berita.show');
 Route::get('/pengisian-data', [PengisianDataController::class, 'index'])->name('pengisian-data');
+Route::get('/formulir-media/{path}', [DataFormController::class, 'serveMedia'])->where('path', '.*')->name('formulir.media');
+Route::get('/dosen-media/{path}', [ContentController::class, 'serveDosenMedia'])->where('path', '.*')->name('dosen.media');
+Route::get('/formulir/{dataForm:code}', [FormSubmissionController::class, 'showPublicForm'])->name('formulir.show');
+Route::get('/arsip-data/{dataLink:code}/buka', [DataLinkController::class, 'open'])->name('arsip-data.open');
 Route::get('/tentang-kami', [TentangController::class, 'index'])->name('tentang-kami');
 
 // Authentication
@@ -48,7 +52,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 // Internal Panel (RBAC)
 Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): void {
-    Route::get('/', fn (): RedirectResponse => redirect()->route('panel.ringkasan'));
+    Route::get('/', fn (Request $request): RedirectResponse => redirect()->route(
+        $request->user()?->isAdmin() ? 'panel.pengguna' : 'panel.ringkasan'
+    ));
     Route::get('/ringkasan', [RingkasanController::class, 'index'])->name('ringkasan');
 
     // Riwayat & File attachment download (all authenticated roles)
@@ -127,5 +133,21 @@ Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): v
         Route::post('/konten/kurikulum', [ContentController::class, 'storeCourse'])->name('konten.kurikulum.store');
         Route::put('/konten/kurikulum/{course}', [ContentController::class, 'updateCourse'])->name('konten.kurikulum.update');
         Route::delete('/konten/kurikulum/{course}', [ContentController::class, 'destroyCourse'])->name('konten.kurikulum.destroy');
+
+        Route::prefix('tentang-kami')->name('tentang.')->group(function (): void {
+            Route::get('/sejarah', [ContentController::class, 'sejarah'])->name('sejarah');
+            Route::put('/sejarah', [ContentController::class, 'updateSejarah'])->name('sejarah.update');
+
+            Route::get('/visi-misi', [ContentController::class, 'visiMisi'])->name('visi-misi');
+            Route::put('/visi-misi', [ContentController::class, 'updateVisiMisi'])->name('visi-misi.update');
+
+            Route::get('/dosen', [ContentController::class, 'dosen'])->name('dosen');
+            Route::post('/dosen', [ContentController::class, 'storeDosen'])->name('dosen.store');
+            Route::put('/dosen/{lecturer}', [ContentController::class, 'updateDosen'])->name('dosen.update');
+            Route::delete('/dosen/{lecturer}', [ContentController::class, 'destroyDosen'])->name('dosen.destroy');
+
+            Route::get('/detail-prodi', [ContentController::class, 'detailProdi'])->name('detail-prodi');
+            Route::put('/detail-prodi', [ContentController::class, 'updateDetailProdi'])->name('detail-prodi.update');
+        });
     });
 });

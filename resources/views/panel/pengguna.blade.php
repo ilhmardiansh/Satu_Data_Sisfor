@@ -6,9 +6,8 @@
 @php
     $authId = auth()->id();
     $roleFilterPills = [
-        ['k' => 'all', 'label' => 'Semua', 'count' => ($roleCounts['produsen'] ?? 0) + ($roleCounts['wali'] ?? 0) + ($roleCounts['admin'] ?? 0)],
+        ['k' => 'all', 'label' => 'Semua', 'count' => ($roleCounts['produsen'] ?? 0) + ($roleCounts['admin'] ?? 0)],
         ['k' => 'produsen', 'label' => 'Produsen Data', 'count' => $roleCounts['produsen'] ?? 0],
-        ['k' => 'wali', 'label' => 'Wali Data', 'count' => $roleCounts['wali'] ?? 0],
         ['k' => 'admin', 'label' => 'Admin', 'count' => $roleCounts['admin'] ?? 0],
     ];
     $roleBadgeClass = static fn (string $r): string => match ($r) {
@@ -21,7 +20,7 @@
 <div x-data="userManager()">
     <x-panel-head
         title="Pengguna & Peran"
-        desc="Kelola akun produsen data, wali data, dan administrator portal."
+        desc="Kelola akun produsen data dan administrator portal."
     >
         <button type="button" @click="openNew()" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 motion-safe:active:scale-[0.97]">
             <i data-lucide="user-plus" class="h-4 w-4"></i>
@@ -201,7 +200,9 @@
                             <span class="mb-1.5 block text-sm font-semibold text-slate-800">Peran <span class="text-[#DC3545]">*</span></span>
                             <select name="role" x-model="form.role" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100">
                                 @foreach(\App\Models\User::ROLE_LABELS as $rk => $rl)
-                                    <option value="{{ $rk }}">{{ $rl }}</option>
+                                    @if($rk !== 'wali')
+                                        <option value="{{ $rk }}">{{ $rl }}</option>
+                                    @endif
                                 @endforeach
                             </select>
                         </label>

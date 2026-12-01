@@ -170,50 +170,42 @@
             </div>
 
             @if($dosen->isNotEmpty())
-                <div class="reveal-stagger grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
-                    @foreach($dosen as $d)
-                        @php
-                            $dosenJson = [
-                                'nama' => $d->nama,
-                                'nidn' => $d->nidn,
-                                'jabatan' => $d->jabatan,
-                                'pendidikan' => $d->pendidikan,
-                                'bidang' => $d->bidang,
-                                'foto' => $d->foto,
-                                'email' => $d->email,
-                                'mataKuliah' => $d->mata_kuliah,
-                                'profil' => $d->profil,
-                                'initials' => $d->initials(),
-                            ];
-                        @endphp
-                        <article class="sd-card sd-card-hover group flex h-full min-w-0 flex-col items-center px-5 pt-7 pb-5 text-center">
-                            <span x-data="{ imgFailed: false }" class="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-sky-100/80 text-2xl font-extrabold text-brand-dark shadow-sm ring-4 ring-white outline outline-1 outline-sky-200/80">
-                                @if($d->foto)
-                                    <img x-show="!imgFailed" x-on:error="imgFailed = true" src="{{ $d->foto }}" alt="Foto {{ $d->nama }}" class="h-full w-full object-cover" loading="lazy" />
-                                    <span x-show="imgFailed" x-cloak>{{ $d->initials() }}</span>
-                                @else
-                                    <span>{{ $d->initials() }}</span>
-                                @endif
-                            </span>
-                            <h3 class="mt-4 leading-snug font-bold tracking-tight text-ink">{{ $d->nama }}</h3>
-                            <p class="mt-1 text-[13px] text-[#62748E]">
-                                {{ $d->jabatan }} · {{ $d->pendidikan }}
-                            </p>
-                            <span class="mt-3 inline-flex rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-brand-dark ring-1 ring-sky-200/70">
-                                {{ $d->bidang }}
-                            </span>
-                            <div class="mt-auto w-full pt-5">
-                                <button
-                                    type="button"
-                                    @click="openModal(@js($dosenJson))"
-                                    aria-haspopup="dialog"
-                                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 py-2.5 text-sm font-semibold text-brand shadow-2xs transition hover:border-brand hover:bg-sky-50 motion-safe:active:scale-[0.98]">
-                                    {{ $t('Lebih lanjut', 'Learn more') }}
-                                    <i data-lucide="arrow-right" class="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"></i>
-                                </button>
+                <div class="ac-brew" data-react-reveal="up">
+                    <div class="ac-dosen-stage">
+                        <template x-if="currentDosen">
+                            <div class="relative h-full w-full">
+                                <template x-if="currentDosen.foto && !spotlightImgFailed">
+                                    <img :src="currentDosen.foto"
+                                         x-on:error="spotlightImgFailed = true"
+                                         :alt="'Foto ' + currentDosen.nama"
+                                         class="h-full w-full object-cover" />
+                                </template>
+                                <template x-if="!currentDosen.foto || spotlightImgFailed">
+                                    <div class="grid h-full w-full place-items-center bg-gradient-to-br from-[#164988] to-[#0E1E38] text-5xl font-extrabold text-[#F4F1EA]"
+                                         x-text="currentDosen.initials"></div>
+                                </template>
+                                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0C0F14]/90 to-transparent"></div>
+                                <div class="absolute right-5 bottom-5 left-5">
+                                    <span class="inline-flex rounded-full bg-[#0069A8] px-3 py-1 text-[11px] font-bold text-white" x-text="currentDosen.bidang"></span>
+                                    <p class="mt-2 text-xs tabular-nums text-[#B8C7D9]" x-text="'NIDN / NPP · ' + (currentDosen.nidn || '-')"></p>
+                                </div>
                             </div>
-                        </article>
-                    @endforeach
+                        </template>
+                    </div>
+
+                    <div>
+                        <div class="ac-blends" role="tablist" aria-label="{{ $t('Pilih dosen', 'Select lecturer') }}">
+                            @foreach($dosen as $dIdx => $d)
+                                <button type="button"
+                                        role="tab"
+                                        :aria-selected="activeDosenIdx === {{ $dIdx }} ? 'true' : 'false'"
+                                        :class="activeDosenIdx === {{ $dIdx }} ? 'is-on' : ''"
+                                        @click="selectDosen({{ $dIdx }})">
+                                    {{ $d->nama }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             @else
                 <p class="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-[#62748E]">
@@ -372,8 +364,8 @@
 
                         <dl class="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:grid-cols-2">
                             <div class="min-w-0">
-                                <dt class="text-xs font-semibold tracking-wide text-[#62748E] uppercase">NIDN</dt>
-                                <dd class="mt-1 font-mono text-sm font-medium break-words text-ink" x-text="selectedDosen.nidn"></dd>
+                                <dt class="text-xs font-semibold tracking-wide text-[#62748E] uppercase">NIDN / NPP</dt>
+                                <dd class="mt-1 text-sm font-medium tabular-nums break-words text-ink" x-text="selectedDosen.nidn"></dd>
                             </div>
                             <div class="min-w-0">
                                 <dt class="text-xs font-semibold tracking-wide text-[#62748E] uppercase">{{ $t('Pendidikan terakhir', 'Highest degree') }}</dt>
@@ -472,3 +464,4 @@
     }
 </script>
 @endpush
+```[cite: 9]

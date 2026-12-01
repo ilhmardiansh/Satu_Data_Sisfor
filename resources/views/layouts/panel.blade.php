@@ -1,45 +1,76 @@
 @extends('layouts.app')
 
 @section('hideFooter', true)
+@section('hideTopNavLinks', true)
 
 @section('content')
 @php
     $user = auth()->user();
     $role = $user->role;
 
-    $navGroups = [
-        [
-            'label' => '',
-            'items' => [
-                ['route' => 'panel.ringkasan', 'pattern' => 'panel.ringkasan', 'label' => 'Ringkasan', 'icon' => 'layout-dashboard', 'roles' => ['produsen', 'wali', 'admin']],
+    $navGroups = match (true) {
+        $user->isProdusen() => [
+            [
+                'label' => 'Menu',
+                'items' => [
+                    ['route' => 'panel.ringkasan', 'pattern' => 'panel.ringkasan', 'label' => 'Ringkasan', 'icon' => 'layout-dashboard', 'roles' => ['produsen']],
+                    ['route' => 'panel.isi', 'pattern' => 'panel.isi*', 'label' => 'Isi Formulir', 'icon' => 'file-pen', 'roles' => ['produsen']],
+                    ['route' => 'panel.riwayat', 'pattern' => 'panel.riwayat*', 'label' => 'Riwayat Pengisian', 'icon' => 'history', 'roles' => ['produsen']],
+                ],
             ],
         ],
-        [
-            'label' => 'Pengumpulan data',
-            'items' => [
-                ['route' => 'panel.isi', 'pattern' => 'panel.isi*', 'label' => 'Isi Formulir', 'icon' => 'file-pen', 'roles' => ['produsen']],
-                ['route' => 'panel.formulir', 'pattern' => 'panel.formulir*', 'label' => 'Kelola Formulir', 'icon' => 'clipboard-list', 'roles' => ['wali', 'admin']],
-                ['route' => 'panel.riwayat', 'pattern' => 'panel.riwayat*', 'label' => 'Riwayat Formulir', 'icon' => 'history', 'roles' => ['produsen', 'wali', 'admin']],
+        $user->isAdmin() => [
+            [
+                'label' => 'Administrasi',
+                'items' => [
+                    ['route' => 'panel.pengguna', 'pattern' => 'panel.pengguna*', 'label' => 'Pengguna & Peran', 'icon' => 'users', 'roles' => ['admin']],
+                ],
+            ],
+            [
+                'label' => 'Beranda',
+                'items' => [
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'profil'], 'tab' => 'profil', 'pattern' => 'panel.konten*', 'label' => 'Profil Prodi', 'icon' => 'layout-template', 'roles' => ['admin']],
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'berita'], 'tab' => 'berita', 'pattern' => 'panel.konten*', 'label' => 'Berita & Prestasi', 'icon' => 'newspaper', 'roles' => ['admin']],
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'kurikulum'], 'tab' => 'kurikulum', 'pattern' => 'panel.konten*', 'label' => 'Kurikulum', 'icon' => 'book-open', 'roles' => ['admin']],
+                ],
+            ],
+            [
+                'label' => 'Tentang Kami',
+                'items' => [
+                    ['route' => 'panel.tentang.sejarah', 'pattern' => 'panel.tentang.sejarah*', 'label' => 'Sejarah Prodi', 'icon' => 'history', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.visi-misi', 'pattern' => 'panel.tentang.visi-misi*', 'label' => 'Visi dan Misi', 'icon' => 'compass', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.dosen', 'pattern' => 'panel.tentang.dosen*', 'label' => 'Dosen Tetap', 'icon' => 'graduation-cap', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.detail-prodi', 'pattern' => 'panel.tentang.detail-prodi*', 'label' => 'Detail Prodi', 'icon' => 'building-2', 'roles' => ['admin']],
+                ],
             ],
         ],
-        [
-            'label' => 'Pengelolaan data',
-            'items' => [
-                ['route' => 'panel.data', 'pattern' => 'panel.data*', 'label' => 'Data Terkumpul', 'icon' => 'database', 'roles' => ['wali', 'admin']],
-                ['route' => 'panel.kategori', 'pattern' => 'panel.kategori*', 'label' => 'Kategori', 'icon' => 'folder-tree', 'roles' => ['wali', 'admin']],
-                ['route' => 'panel.dataset', 'pattern' => 'panel.dataset*', 'label' => 'Kelola Dataset', 'icon' => 'table-2', 'roles' => ['wali', 'admin']],
-                ['route' => 'panel.visualisasi', 'pattern' => 'panel.visualisasi*', 'label' => 'Visualisasi', 'icon' => 'bar-chart-3', 'roles' => ['wali', 'admin']],
-                ['route' => 'panel.permohonan', 'pattern' => 'panel.permohonan*', 'label' => 'Permohonan Data', 'icon' => 'inbox', 'roles' => ['wali', 'admin'], 'badge' => $pendingRequestsCount ?? 0],
+        default => [
+            [
+                'label' => 'Menu',
+                'items' => [
+                    ['route' => 'panel.ringkasan', 'pattern' => 'panel.ringkasan', 'label' => 'Ringkasan', 'icon' => 'layout-dashboard', 'roles' => ['wali']],
+                ],
+            ],
+            [
+                'label' => 'Kelola Data',
+                'items' => [
+                    ['route' => 'panel.formulir', 'pattern' => 'panel.formulir*', 'label' => 'Instrumen Formulir', 'icon' => 'clipboard-list', 'roles' => ['wali']],
+                    ['route' => 'panel.preprocessing', 'pattern' => ['panel.preprocessing*', 'panel.data', 'panel.data.*'], 'label' => 'Pre-processing Data', 'icon' => 'sparkles', 'roles' => ['wali'], 'badge' => $formsNeedingPreprocessingCount ?? 0, 'badgeTone' => 'amber'],
+                    ['route' => 'panel.dataset', 'pattern' => 'panel.dataset*', 'label' => 'Kelola Dataset', 'icon' => 'table-2', 'roles' => ['wali']],
+                    ['route' => 'panel.tautan', 'pattern' => 'panel.tautan*', 'label' => 'Arsip Data', 'icon' => 'link-2', 'roles' => ['wali']],
+                    ['route' => 'panel.visualisasi', 'pattern' => 'panel.visualisasi*', 'label' => 'Visualisasi Dashboard', 'icon' => 'bar-chart-3', 'roles' => ['wali']],
+                ],
+            ],
+            [
+                'label' => 'Layanan',
+                'items' => [
+                    ['route' => 'panel.riwayat', 'pattern' => 'panel.riwayat*', 'label' => 'Riwayat Pengisian', 'icon' => 'history', 'roles' => ['wali']],
+                    ['route' => 'panel.permohonan', 'pattern' => 'panel.permohonan*', 'label' => 'Permohonan Data', 'icon' => 'inbox', 'roles' => ['wali'], 'badge' => $pendingRequestsCount ?? 0, 'badgeTone' => 'red'],
+                    ['route' => 'panel.kategori', 'pattern' => 'panel.kategori*', 'label' => 'Kategori Data', 'icon' => 'folder-tree', 'roles' => ['wali']],
+                ],
             ],
         ],
-        [
-            'label' => 'Administrasi',
-            'items' => [
-                ['route' => 'panel.pengguna', 'pattern' => 'panel.pengguna*', 'label' => 'Pengguna & Peran', 'icon' => 'users', 'roles' => ['admin']],
-                ['route' => 'panel.konten', 'pattern' => 'panel.konten*', 'label' => 'Konten Beranda', 'icon' => 'layout-template', 'roles' => ['admin']],
-            ],
-        ],
-    ];
+    };
 @endphp
 
 <div class="relative mx-auto grid max-w-[1200px] grid-cols-1 gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -74,14 +105,27 @@
                                 </p>
                             @endif
                             @foreach($visibleItems as $item)
-                                @php $active = request()->routeIs($item['pattern']); @endphp
-                                <a href="{{ route($item['route']) }}"
-                                   class="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm whitespace-nowrap transition lg:w-full {{ $active ? 'bg-sky-50/90 font-bold text-brand-dark ring-1 ring-sky-200/80 shadow-2xs' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
-                                    <i data-lucide="{{ $item['icon'] }}" class="h-4 w-4 shrink-0"></i>
-                                    <span class="flex-1">{{ $item['label'] }}</span>
-                                    @if(($item['badge'] ?? 0) > 0)
-                                        <span class="rounded-full bg-[#DC3545] px-1.5 text-[11px] font-bold text-white">
-                                            {{ $item['badge'] }}
+                                @php
+                                    $active = isset($item['tab'])
+                                        ? (request()->routeIs($item['pattern']) && (request()->query('tab', 'profil') === $item['tab'] || ($item['tab'] === 'berita' && request()->query('tab') === 'prestasi')))
+                                        : (is_array($item['pattern'])
+                                            ? request()->routeIs(...$item['pattern'])
+                                            : request()->routeIs($item['pattern']));
+                                    $badgeVal = (int) ($item['badge'] ?? 0);
+                                    $badgeTone = $item['badgeTone'] ?? 'red';
+                                @endphp
+                                <a href="{{ route($item['route'], $item['params'] ?? []) }}"
+                                   @click="panelNavOpen = false"
+                                   aria-current="{{ $active ? 'page' : 'false' }}"
+                                   class="group relative flex min-h-[36px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-all {{ $active ? 'bg-[#F0F9FF] font-bold text-[#0069A8] ring-1 ring-[#BAE6FD]/90' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                                    @if($active)
+                                        <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#0069A8]" aria-hidden="true"></span>
+                                    @endif
+                                    <i data-lucide="{{ $item['icon'] }}" class="h-4 w-4 shrink-0 transition-colors {{ $active ? 'text-[#0069A8]' : 'text-slate-400 group-hover:text-[#0069A8]' }}" aria-hidden="true"></i>
+                                    <span class="flex-1 truncate">{{ $item['label'] }}</span>
+                                    @if($badgeVal > 0)
+                                        <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $badgeTone === 'amber' ? 'bg-[#FFFBEB] text-[#92400E] ring-1 ring-amber-300/70' : 'bg-[#B91C1C] text-white' }}">
+                                            {{ $badgeVal }}
                                         </span>
                                     @endif
                                 </a>
@@ -106,3 +150,4 @@
     </section>
 </div>
 @endsection
+```[cite: 8]

@@ -11,39 +11,42 @@ use App\Models\ProgramProfile;
 use App\Support\CodeGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContentController extends Controller
 {
     public function index(Request $request): View
     {
         $tab = (string) $request->query('tab', 'profil');
-        if (! in_array($tab, ['profil', 'dosen', 'prestasi', 'berita', 'kurikulum'], true)) {
+        if ($tab === 'prestasi') {
+            $tab = 'berita';
+        }
+        if (! in_array($tab, ['profil', 'berita', 'kurikulum'], true)) {
             $tab = 'profil';
         }
 
         $profil = ProgramProfile::query()->first();
+<<<<<<< Updated upstream
         $lecturers = Lecturer::query()->orderBy('sort_order')->orderBy('id')->get();
+=======
+>>>>>>> Stashed changes
         $achievements = Achievement::query()->orderByDesc('tahun')->orderBy('id')->get();
         $news = NewsArticle::query()->orderByDesc('created_at')->orderBy('id')->get();
         $courses = Course::query()->orderByDesc('tahun')->orderBy('semester')->orderBy('kode')->get();
 
         $newsTags = NewsArticle::TAGS;
-        $jabatanOptions = Lecturer::JABATAN_OPTIONS;
-        $pendidikanOptions = Lecturer::PENDIDIKAN_OPTIONS;
         $tingkatOptions = Achievement::TINGKAT_OPTIONS;
 
         return view('panel.konten', compact(
             'tab',
             'profil',
-            'lecturers',
             'achievements',
             'news',
             'courses',
             'newsTags',
-            'jabatanOptions',
-            'pendidikanOptions',
             'tingkatOptions'
         ));
     }
@@ -52,27 +55,14 @@ class ContentController extends Controller
     {
         $validated = $request->validate([
             'deskripsi' => ['required', 'string'],
+            'akreditasi' => ['required', 'string', 'max:100'],
             'visi' => ['required', 'string'],
             'misi_text' => ['required', 'string'],
-            'akreditasi' => ['required', 'string', 'max:100'],
-            'berdiri' => ['nullable', 'string', 'max:20'],
-            'alamat' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:150'],
-            'telp' => ['nullable', 'string', 'max:50'],
-            'sejarah' => ['nullable', 'string'],
-            'program' => ['nullable', 'string', 'max:150'],
-            'gelar' => ['nullable', 'string', 'max:150'],
-            'durasi' => ['nullable', 'string', 'max:150'],
-            'syarat' => ['nullable', 'string'],
-            'fakultas' => ['nullable', 'string', 'max:200'],
-            'fasilitas' => ['nullable', 'string'],
         ], [
             'deskripsi.required' => 'Lengkapi kolom wajib pada profil.',
+            'akreditasi.required' => 'Lengkapi kolom wajib pada profil.',
             'visi.required' => 'Lengkapi kolom wajib pada profil.',
             'misi_text.required' => 'Lengkapi kolom wajib pada profil.',
-            'akreditasi.required' => 'Lengkapi kolom wajib pada profil.',
-            'email.required' => 'Lengkapi kolom wajib pada profil.',
-            'email.email' => 'Format email profil tidak valid.',
         ]);
 
         $misi = array_values(array_filter(
@@ -80,6 +70,7 @@ class ContentController extends Controller
         ));
 
         $payload = [
+<<<<<<< Updated upstream
             'deskripsi' => trim($validated['deskripsi']),
             'visi' => trim($validated['visi']),
             'misi' => $misi,
@@ -106,10 +97,184 @@ class ContentController extends Controller
 
         return redirect()->route('panel.konten', ['tab' => 'profil'])
             ->with('success', 'Profil prodi diperbarui di landing page.');
+=======
+            'deskripsi_prodi' => trim($validated['deskripsi']),
+            'akreditasi' => trim($validated['akreditasi']),
+            'visi_misi' => [
+                'visi' => trim($validated['visi']),
+                'misi' => $misi,
+            ],
+            'dikelola_oleh' => $request->user()->id,
+        ];
+
+        $this->saveProfileFields($payload);
+
+        return redirect()->route('panel.konten', ['tab' => 'profil'])
+            ->with('success', 'Profil prodi diperbarui di halaman beranda.');
+    }
+
+    public function sejarah(): View
+    {
+        $profil = ProgramProfile::query()->first();
+
+        return view('panel.tentang-sejarah', compact('profil'));
+    }
+
+    public function updateSejarah(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'sejarah' => ['required', 'string'],
+        ], [
+            'sejarah.required' => 'Sejarah program studi wajib diisi.',
+        ]);
+
+        $this->saveProfileFields([
+            'sejarah' => trim($validated['sejarah']),
+            'dikelola_oleh' => $request->user()->id,
+        ]);
+
+        return redirect()->route('panel.tentang.sejarah')
+            ->with('success', 'Sejarah program studi berhasil diperbarui.');
+    }
+
+    public function visiMisi(): View
+    {
+        $profil = ProgramProfile::query()->first();
+
+        return view('panel.tentang-visi-misi', compact('profil'));
+    }
+
+    public function updateVisiMisi(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'deskripsi' => ['required', 'string'],
+            'visi' => ['required', 'string'],
+            'misi_text' => ['required', 'string'],
+        ], [
+            'deskripsi.required' => 'Tentang Prodi wajib diisi.',
+            'visi.required' => 'Visi program studi wajib diisi.',
+            'misi_text.required' => 'Misi program studi wajib diisi.',
+        ]);
+
+        $misi = array_values(array_filter(
+            array_map('trim', preg_split('/\r?\n/', $validated['misi_text']) ?: [])
+        ));
+
+        $this->saveProfileFields([
+            'deskripsi_prodi' => trim($validated['deskripsi']),
+            'visi_misi' => [
+                'visi' => trim($validated['visi']),
+                'misi' => $misi,
+            ],
+            'dikelola_oleh' => $request->user()->id,
+        ]);
+
+        return redirect()->route('panel.tentang.visi-misi')
+            ->with('success', 'Tentang Prodi, Visi dan Misi berhasil diperbarui.');
+    }
+
+    public function dosen(): View
+    {
+        $lecturers = Lecturer::query()->orderBy('urutan')->orderBy('id')->get();
+        $jabatanOptions = Lecturer::JABATAN_OPTIONS;
+        $pendidikanOptions = Lecturer::PENDIDIKAN_OPTIONS;
+
+        return view('panel.tentang-dosen', compact('lecturers', 'jabatanOptions', 'pendidikanOptions'));
+    }
+
+    public function storeDosen(Request $request): RedirectResponse
+    {
+        $this->createLecturerRecord($request);
+
+        return redirect()->route('panel.tentang.dosen')
+            ->with('success', 'Data dosen tetap berhasil ditambahkan.');
+    }
+
+    public function updateDosen(Request $request, Lecturer $lecturer): RedirectResponse
+    {
+        $lecturer->update([
+            ...$this->validateLecturer($request, $lecturer),
+            'dikelola_oleh' => $request->user()->id,
+        ]);
+
+        return redirect()->route('panel.tentang.dosen')
+            ->with('success', 'Data dosen tetap berhasil diperbarui.');
+    }
+
+    public function destroyDosen(Lecturer $lecturer): RedirectResponse
+    {
+        $this->deleteLocalDosenPhoto($lecturer->jalur_foto);
+        $lecturer->delete();
+
+        return redirect()->route('panel.tentang.dosen')
+            ->with('success', 'Data dosen tetap berhasil dihapus.');
+    }
+
+    public function serveDosenMedia(string $path): StreamedResponse
+    {
+        $clean = str_replace('\\', '/', ltrim($path, '/'));
+        if (
+            $clean === ''
+            || str_contains($clean, '..')
+            || str_contains($clean, "\0")
+            || ! str_starts_with($clean, 'dosen-media/')
+            || ! Storage::disk('local')->exists($clean)
+        ) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($clean, null, [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    public function detailProdi(): View
+    {
+        $profil = ProgramProfile::query()->first();
+
+        return view('panel.tentang-detail-prodi', compact('profil'));
+    }
+
+    public function updateDetailProdi(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'program' => ['nullable', 'string', 'max:150'],
+            'gelar' => ['nullable', 'string', 'max:150'],
+            'durasi' => ['nullable', 'string', 'max:150'],
+            'fakultas' => ['nullable', 'string', 'max:200'],
+            'alamat' => ['nullable', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:150'],
+            'telp' => ['nullable', 'string', 'max:50'],
+            'syarat' => ['nullable', 'string'],
+            'fasilitas' => ['nullable', 'string'],
+        ], [
+            'email.required' => 'Email resmi wajib diisi.',
+            'email.email' => 'Format email resmi tidak valid.',
+        ]);
+
+        $this->saveProfileFields([
+            'nama_prodi' => trim((string) ($validated['program'] ?? '')) ?: null,
+            'gelar' => trim((string) ($validated['gelar'] ?? '')) ?: null,
+            'durasi_studi' => trim((string) ($validated['durasi'] ?? '')) ?: null,
+            'fakultas' => trim((string) ($validated['fakultas'] ?? '')) ?: null,
+            'lokasi_kampus' => trim((string) ($validated['alamat'] ?? '')) ?: null,
+            'kontak' => [
+                'email' => trim($validated['email']),
+                'telp' => trim((string) ($validated['telp'] ?? '')) ?: null,
+            ],
+            'persyaratan' => trim((string) ($validated['syarat'] ?? '')) ?: null,
+            'fasilitas' => trim((string) ($validated['fasilitas'] ?? '')) ?: null,
+            'dikelola_oleh' => $request->user()->id,
+        ]);
+
+        return redirect()->route('panel.tentang.detail-prodi')
+            ->with('success', 'Detail program studi berhasil diperbarui.');
+>>>>>>> Stashed changes
     }
 
     public function storeLecturer(Request $request): RedirectResponse
     {
+<<<<<<< Updated upstream
         $data = $this->validateLecturer($request);
         $maxOrder = (int) Lecturer::query()->max('sort_order');
 
@@ -118,6 +283,9 @@ class ContentController extends Controller
             ...$data,
             'sort_order' => $maxOrder + 1,
         ]);
+=======
+        $this->createLecturerRecord($request);
+>>>>>>> Stashed changes
 
         return redirect()->route('panel.konten', ['tab' => 'dosen'])
             ->with('success', 'Data dosen disimpan.');
@@ -148,7 +316,7 @@ class ContentController extends Controller
             ...$data,
         ]);
 
-        return redirect()->route('panel.konten', ['tab' => 'prestasi'])
+        return redirect()->route('panel.konten', ['tab' => 'berita'])
             ->with('success', 'Prestasi disimpan.');
     }
 
@@ -156,7 +324,7 @@ class ContentController extends Controller
     {
         $achievement->update($this->validateAchievement($request));
 
-        return redirect()->route('panel.konten', ['tab' => 'prestasi'])
+        return redirect()->route('panel.konten', ['tab' => 'berita'])
             ->with('success', 'Prestasi disimpan.');
     }
 
@@ -164,7 +332,7 @@ class ContentController extends Controller
     {
         $achievement->delete();
 
-        return redirect()->route('panel.konten', ['tab' => 'prestasi'])
+        return redirect()->route('panel.konten', ['tab' => 'berita'])
             ->with('success', 'Prestasi dihapus.');
     }
 
@@ -229,23 +397,38 @@ class ContentController extends Controller
     /**
      * @return array<string, mixed>
      */
-    protected function validateLecturer(Request $request): array
+    protected function validateLecturer(Request $request, ?Lecturer $existing = null): array
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:200'],
-            'nidn' => ['required', 'digits:10'],
+            'nidn' => ['required', 'string', 'max:40'],
             'pendidikan' => ['required', Rule::in(Lecturer::PENDIDIKAN_OPTIONS)],
             'jabatan' => ['required', Rule::in(Lecturer::JABATAN_OPTIONS)],
             'bidang' => ['required', 'string', 'max:150'],
-            'foto' => ['nullable', 'regex:/^https:\/\/\S+$/i'],
+            'foto_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
+            'remove_foto' => ['nullable', 'boolean'],
             'email' => ['nullable', 'email', 'max:150'],
             'mata_kuliah' => ['nullable', 'string', 'max:500'],
             'profil' => ['nullable', 'string', 'max:2000'],
         ], [
-            'nidn.digits' => 'NIDN terdiri dari 10 digit.',
-            'foto.regex' => 'Gunakan URL gambar HTTPS.',
+            'nidn.required' => 'NIDN / NPP wajib diisi.',
+            'nidn.max' => 'NIDN / NPP maksimal 40 karakter.',
+            'foto_file.image' => 'Lampiran foto harus berupa file gambar.',
+            'foto_file.mimes' => 'Format foto harus JPG, JPEG, PNG, WEBP, atau GIF.',
+            'foto_file.max' => 'Ukuran foto maksimal 2 MB.',
             'email.email' => 'Format email tidak valid.',
         ]);
+
+        $jalurFoto = $existing?->jalur_foto;
+
+        if ($request->hasFile('foto_file')) {
+            $this->deleteLocalDosenPhoto($jalurFoto);
+            $storedPath = Storage::disk('local')->putFile('dosen-media', $request->file('foto_file'));
+            $jalurFoto = route('dosen.media', ['path' => $storedPath], false);
+        } elseif ($request->boolean('remove_foto')) {
+            $this->deleteLocalDosenPhoto($jalurFoto);
+            $jalurFoto = null;
+        }
 
         return [
             'nama' => trim($validated['nama']),
@@ -253,11 +436,33 @@ class ContentController extends Controller
             'pendidikan' => $validated['pendidikan'],
             'jabatan' => $validated['jabatan'],
             'bidang' => trim($validated['bidang']),
+<<<<<<< Updated upstream
             'foto' => trim((string) ($validated['foto'] ?? '')) ?: null,
+=======
+            'jalur_foto' => $jalurFoto,
+>>>>>>> Stashed changes
             'email' => trim((string) ($validated['email'] ?? '')) ?: null,
             'mata_kuliah' => trim((string) ($validated['mata_kuliah'] ?? '')) ?: null,
             'profil' => trim((string) ($validated['profil'] ?? '')) ?: null,
         ];
+    }
+
+    protected function deleteLocalDosenPhoto(?string $jalurFoto): void
+    {
+        if (! $jalurFoto) {
+            return;
+        }
+
+        $prefix = '/dosen-media/';
+        $pos = strpos($jalurFoto, $prefix);
+        if ($pos === false) {
+            return;
+        }
+
+        $relativePath = ltrim(substr($jalurFoto, $pos + strlen($prefix)), '/');
+        if ($relativePath !== '' && str_starts_with($relativePath, 'dosen-media/') && Storage::disk('local')->exists($relativePath)) {
+            Storage::disk('local')->delete($relativePath);
+        }
     }
 
     /**
@@ -367,5 +572,40 @@ class ContentController extends Controller
             'sks' => (int) $validated['sks'],
             'pilihan' => $request->boolean('pilihan'),
         ];
+    }
+
+    /**
+     * Persist partial or full fields to the singleton ProgramProfile record.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function saveProfileFields(array $payload): void
+    {
+        $profil = ProgramProfile::query()->first();
+        if ($profil) {
+            $profil->perbaruiProfil($payload);
+
+            return;
+        }
+
+        ProgramProfile::create([
+            'visi_misi' => ['visi' => '', 'misi' => []],
+            'deskripsi_prodi' => '',
+            'kontak' => ['email' => '', 'telp' => null],
+            ...$payload,
+        ]);
+    }
+
+    protected function createLecturerRecord(Request $request): Lecturer
+    {
+        $data = $this->validateLecturer($request);
+        $maxOrder = (int) Lecturer::query()->max('urutan');
+
+        return Lecturer::create([
+            'code' => CodeGenerator::next('D', 'dosen'),
+            ...$data,
+            'urutan' => $maxOrder + 1,
+            'dikelola_oleh' => $request->user()->id,
+        ]);
     }
 }

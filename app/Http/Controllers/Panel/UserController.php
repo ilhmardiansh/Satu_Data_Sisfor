@@ -17,17 +17,23 @@ class UserController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $role = (string) $request->query('role', 'all');
+        if (! in_array($role, ['all', 'produsen', 'admin'], true)) {
+            $role = 'all';
+        }
 
         $roleCounts = [
-            'produsen' => User::query()->where('role', 'produsen')->count(),
-            'wali' => User::query()->where('role', 'wali')->count(),
-            'admin' => User::query()->where('role', 'admin')->count(),
+            'produsen' => User::withRole('produsen')->count(),
+            'admin' => User::withRole('admin')->count(),
         ];
 
-        $query = User::query()->orderBy('id');
+        $waliRoleId = User::resolveRoleId('wali');
+        $query = User::query()
+            ->with('peran')
+            ->where('id_peran', '!=', $waliRoleId)
+            ->orderBy('id');
 
-        if (in_array($role, ['produsen', 'wali', 'admin'], true)) {
-            $query->where('role', $role);
+        if (in_array($role, ['produsen', 'admin'], true)) {
+            $query->withRole($role);
         }
 
         if ($q !== '') {
@@ -47,8 +53,8 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'nim' => ['required', 'string', 'max:60', 'unique:users,nim'],
-            'role' => ['required', 'in:produsen,wali,admin'],
+            'nim' => ['required', 'string', 'max:60', 'unique:pengguna,nim'],
+            'role' => ['required', 'in:produsen,admin'],
             'jenis' => ['required_if:role,produsen', 'nullable', 'in:Mahasiswa,Dosen'],
             'password' => ['required', 'string', 'min:6'],
             'aktif' => ['nullable', 'boolean'],
@@ -76,10 +82,14 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($user->isWali()) {
+            return back()->with('error', 'Akun dan peran Wali Data tidak dapat diubah oleh admin.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'nim' => ['required', 'string', 'max:60', Rule::unique('users', 'nim')->ignore($user->id)],
-            'role' => ['required', 'in:produsen,wali,admin'],
+            'nim' => ['required', 'string', 'max:60', Rule::unique('pengguna', 'nim')->ignore($user->id)],
+            'role' => ['required', 'in:produsen,admin'],
             'jenis' => ['required_if:role,produsen', 'nullable', 'in:Mahasiswa,Dosen'],
             'password' => ['nullable', 'string', 'min:6'],
             'aktif' => ['nullable', 'boolean'],
@@ -116,6 +126,10 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        if ($user->isWali()) {
+            return back()->with('error', 'Akun Wali Data tidak dapat dihapus oleh admin.');
+        }
+
         if ($user->id === $request->user()->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun sendiri.');
         }
