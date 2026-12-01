@@ -70,6 +70,214 @@
             @endforelse
         </div>
     </section>
+@elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
 @else
     @php
         $greetingProps = [
@@ -138,7 +346,215 @@
                             <span class="h-1.5 w-1.5 rounded-full bg-[#D97706]" aria-hidden="true"></span>
                             Perlu ditindak
                         </span>
-                    @else
+                    @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
                             <i data-lucide="sliders-horizontal" class="h-4 w-4" aria-hidden="true"></i>
                         </span>
@@ -163,7 +579,215 @@
                     <p class="mt-1.5 text-xs tabular-nums text-[#475569]">
                         @if($draftDatasetsCount > 0)
                             {{ $draftDatasetsCount }} draf · {{ $formsReadyCount }} siap disusun
+                        @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
                         @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                             {{ $formsReadyCount }} formulir siap disusun
                         @endif
                     </p>
@@ -212,7 +836,215 @@
                         Buat formulir baru
                     </a>
                 </div>
-            @else
+            @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                 <div class="mt-5 space-y-2.5">
                     @foreach($activeFormsList as $af)
                         <div class="group flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-20px_rgba(15,39,71,0.22)]">
@@ -226,10 +1058,426 @@
                                     @if($af->isClosed())
                                         @if($af->status_preprocessing === 'siap')
                                             <span class="rounded-full bg-[#EAF3FD] px-2.5 py-0.5 text-[11px] font-semibold text-[#0069A8]">Siap dataset</span>
-                                        @else
+                                        @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                                             <span class="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">Ditutup</span>
                                         @endif
-                                    @else
+                                    @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                                         <span class="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
                                             <span class="h-1.5 w-1.5 rounded-full bg-[#059669]" aria-hidden="true"></span>
                                             Dibuka
@@ -243,7 +1491,215 @@
                                     @if(($af->raw_submissions_count ?? 0) > 0)
                                         <span class="text-[#0F2747]/25" aria-hidden="true">·</span>
                                         <span class="font-semibold text-[#92400E]">{{ $af->raw_submissions_count }} menunggu validasi</span>
-                                    @elseif(($af->valid_submissions_count ?? 0) > 0)
+                                    @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@elseif(($af->valid_submissions_count ?? 0) > 0)
                                         <span class="text-[#0F2747]/25" aria-hidden="true">·</span>
                                         <span class="font-semibold text-[#047857]">{{ $af->valid_submissions_count }} valid</span>
                                     @endif
@@ -255,7 +1711,215 @@
                                    class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full bg-[#E5F1FC] px-4 text-xs font-semibold text-[#005A91] transition-colors hover:bg-[#0069A8] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
                                     Pre-processing
                                 </a>
-                            @else
+                            @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                                 <a href="{{ route('panel.formulir.edit', $af->code) }}"
                                    class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full bg-[#F5F9FE] px-4 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#E5F1FC] hover:text-[#005A91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
                                     Kelola
@@ -320,7 +1984,215 @@
                             <p class="mt-0.5 text-[11px] font-medium text-[#475569]">Draf Dataset</p>
                         </div>
                     </div>
-                @else
+                @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-sm font-bold text-[#0F2747]">Kesiapan Data Prodi</h2>
                         <span class="text-xs font-semibold tabular-nums text-[#0069A8]">{{ $categoriesCount }} kategori</span>
@@ -354,7 +2226,215 @@
                         <p class="text-xs font-semibold text-[#0F2747]">Belum ada pengisian yang masuk</p>
                         <p class="mt-1 text-[11.5px] text-[#475569]">Kiriman terbaru akan muncul otomatis saat responden mengisi formulir aktif.</p>
                     </div>
-                @else
+                @elseif($user->isAdmin())
+    <!-- Banner Sapaan Administrator Prodi -->
+    <section class="relative mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(122deg,#163E7A_0%,#1C5C9E_54%,#266EB3_100%)] px-6 py-6 text-white shadow-[0_20px_42px_-26px_rgba(22,62,122,0.42)] sm:px-8 sm:py-7 lg:px-9 lg:py-8">
+        <div class="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#38BDF8]/18 blur-3xl" aria-hidden="true"></div>
+        <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#BAE6FD]">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>{{ now()->locale('id')->translatedFormat('d M Y · H:i') }} WIB</span>
+                </p>
+                <h1 class="mt-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[28px]">
+                    Halo, {{ $user->name }}!
+                </h1>
+                <p class="mt-2 max-w-xl text-xs leading-relaxed text-sky-100/90 sm:text-sm">
+                    Siap mengelola pengguna portal, konten halaman Beranda, serta informasi Tentang Kami Program Studi hari ini.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('panel.pengguna') }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-bold text-[#0F2747] transition hover:bg-[#E0F2FE]">
+                        <i data-lucide="users" class="h-4 w-4 text-[#0069A8]" aria-hidden="true"></i>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'profil']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="compass" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Profil Prodi</span>
+                    </a>
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-white/14 px-5 text-xs font-semibold text-white transition hover:bg-white/22">
+                        <i data-lucide="newspaper" class="h-3.5 w-3.5 text-[#7DD3FC]" aria-hidden="true"></i>
+                        <span>Berita &amp; Prestasi</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Kartu Ringkasan Admin -->
+    <section aria-label="Ringkasan portal admin" class="rounded-[28px] bg-[#F5F9FE] p-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('panel.pengguna') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Produsen Data</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $produsenCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $activeProdusenCount }} aktif · {{ $adminCount }} admin</p>
+            </a>
+
+            <a href="{{ route('panel.tentang.dosen') }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Dosen Tetap</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] transition-colors group-hover:bg-white">
+                        <i data-lucide="graduation-cap" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $lecturersCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Tampil di Beranda &amp; Tentang Kami</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Berita &amp; Prestasi</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#ECFDF5] text-[#047857] transition-colors group-hover:bg-white">
+                        <i data-lucide="newspaper" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $newsCount + $achievementsCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">{{ $newsCount }} berita · {{ $achievementsCount }} prestasi</p>
+            </a>
+
+            <a href="{{ route('panel.konten', ['tab' => 'kurikulum']) }}"
+               class="group flex flex-col justify-between rounded-[22px] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF3FD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#475569]">Mata Kuliah Kurikulum</span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-white">
+                        <i data-lucide="book-open" class="h-4 w-4" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <p class="mt-3 text-[28px] leading-none font-bold tracking-tight tabular-nums text-[#0F2747]">{{ $coursesCount }}</p>
+                <p class="mt-1.5 text-xs font-medium text-[#64748B]">Struktur kurikulum terdaftar</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Kolom Kiri: Berita & Prestasi Terbaru -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-7">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Berita &amp; Prestasi Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-[#64748B]">Publikasi terbaru yang tampil di halaman Beranda.</p>
+                </div>
+                <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                   class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0069A8] shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:bg-[#EAF3FD]">
+                    <span>Kelola semua</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+                @forelse($recentNews as $item)
+                    <a href="{{ route('panel.konten', ['tab' => 'berita']) }}"
+                       class="group flex items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        @if($item->image_url)
+                            <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="h-12 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                        @else
+                            <span class="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8]">
+                                <i data-lucide="newspaper" class="h-5 w-5" aria-hidden="true"></i>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-sky-100/80 px-1.5 py-0.5 text-[10px] font-bold text-[#0069A8]">{{ $item->badge }}</span>
+                                <span class="text-[11px] text-[#64748B]">{{ $item->date_label }}</span>
+                            </div>
+                            <p class="mt-1 truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $item->title }}</p>
+                        </div>
+                    </a>
+                @empty
+                    <div class="rounded-2xl bg-white p-6 text-center text-sm text-[#64748B]">
+                        Belum ada berita yang ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+
+            @if($recentAchievements->isNotEmpty())
+                <div class="mt-5 border-t border-slate-200/70 pt-4">
+                    <p class="mb-2.5 text-xs font-bold tracking-wide text-[#475569] uppercase">Prestasi Terbaru</p>
+                    <div class="space-y-2">
+                        @foreach($recentAchievements as $ach)
+                            <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,39,71,0.04)]">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#0F2747]">{{ $ach->judul }}</p>
+                                    <p class="truncate text-[11px] text-[#64748B]">{{ $ach->nama }} · {{ $ach->peringkat }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0069A8]">{{ $ach->tahun }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        <!-- Kolom Kanan: Kelengkapan Informasi Program Studi -->
+        <section class="rounded-[28px] bg-[#F5F9FE] p-6 lg:col-span-5">
+            <h2 class="text-base font-bold tracking-tight text-[#0F2747]">Kelengkapan Informasi Prodi</h2>
+            <p class="mt-0.5 text-xs text-[#64748B]">Akses cepat halaman pengelolaan Beranda &amp; Tentang Kami.</p>
+
+            @php
+                $adminShortcuts = [
+                    [
+                        'label' => 'Profil Prodi (Beranda)',
+                        'value' => $profil?->akreditasi ? 'Akreditasi: ' . $profil->akreditasi : 'Belum diisi',
+                        'ready' => ! empty($profil?->akreditasi) && ! empty($profil?->deskripsi),
+                        'route' => route('panel.konten', ['tab' => 'profil']),
+                        'icon' => 'compass',
+                    ],
+                    [
+                        'label' => 'Sejarah Prodi',
+                        'value' => ! empty($profil?->sejarah) ? 'Sudah terisi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->sejarah),
+                        'route' => route('panel.tentang.sejarah'),
+                        'icon' => 'history',
+                    ],
+                    [
+                        'label' => 'Visi dan Misi',
+                        'value' => ! empty($profil?->visi) ? count($profil?->misi ?? []) . ' poin misi' : 'Belum diisi',
+                        'ready' => ! empty($profil?->visi) && ! empty($profil?->misi),
+                        'route' => route('panel.tentang.visi-misi'),
+                        'icon' => 'target',
+                    ],
+                    [
+                        'label' => 'Detail Prodi',
+                        'value' => $profil?->program ?: 'S1 Sistem Informasi',
+                        'ready' => ! empty($profil?->email) && ! empty($profil?->alamat),
+                        'route' => route('panel.tentang.detail'),
+                        'icon' => 'building-2',
+                    ],
+                ];
+            @endphp
+
+            <div class="mt-4 space-y-2.5">
+                @foreach($adminShortcuts as $sc)
+                    <a href="{{ $sc['route'] }}"
+                       class="group flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,39,71,0.05)] transition hover:-translate-y-0.5 hover:bg-[#EAF3FD]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-[#0069A8] group-hover:bg-white">
+                                <i data-lucide="{{ $sc['icon'] }}" class="h-4 w-4" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-[#0F2747] group-hover:text-[#0069A8]">{{ $sc['label'] }}</p>
+                                <p class="truncate text-xs text-[#64748B]">{{ $sc['value'] }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $sc['ready'] ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFFBEB] text-[#92400E]' }}">
+                            {{ $sc['ready'] ? 'Lengkap' : 'Lengkapi' }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
+@else
                     <div class="mt-3.5 space-y-2">
                         @foreach($recentSubmissions->take(5) as $sub)
                             @php

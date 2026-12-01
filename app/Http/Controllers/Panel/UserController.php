@@ -20,13 +20,15 @@ class UserController extends Controller
 
         $roleCounts = [
             'produsen' => User::withRole('produsen')->count(),
-            'wali' => User::withRole('wali')->count(),
             'admin' => User::withRole('admin')->count(),
         ];
 
-        $query = User::query()->with('peran')->orderBy('id');
+        $query = User::query()
+            ->with('peran')
+            ->whereHas('peran', fn ($sub) => $sub->where('nama_peran', '!=', 'wali'))
+            ->orderBy('id');
 
-        if (in_array($role, ['produsen', 'wali', 'admin'], true)) {
+        if (in_array($role, ['produsen', 'admin'], true)) {
             $query->withRole($role);
         }
 
@@ -48,8 +50,8 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'nim' => ['required', 'string', 'max:60', 'unique:pengguna,nim'],
-            'role' => ['required', 'in:produsen,wali,admin'],
-            'jenis' => ['required_if:role,produsen', 'nullable', 'in:Mahasiswa,Dosen'],
+            'role' => ['nullable', 'in:produsen'],
+            'jenis' => ['required', 'in:Mahasiswa,Dosen'],
             'password' => ['required', 'string', 'min:6'],
             'aktif' => ['nullable', 'boolean'],
         ], [
@@ -64,8 +66,8 @@ class UserController extends Controller
             'code' => CodeGenerator::next('U', 'pengguna'),
             'nama_pengguna' => trim($validated['name']),
             'nim' => trim($validated['nim']),
-            'id_peran' => User::resolveRoleId($validated['role']),
-            'jenis' => $validated['role'] === 'produsen' ? $validated['jenis'] : null,
+            'id_peran' => User::resolveRoleId('produsen'),
+            'jenis' => $validated['jenis'],
             'kata_sandi' => Hash::make($validated['password']),
             'aktif' => $request->boolean('aktif'),
         ]);
@@ -76,11 +78,17 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($user->isWali()) {
+            return back()->with('error', 'Akun Wali Data tidak dapat diubah dari menu ini.');
+        }
+
+        $allowedRole = $user->isAdmin() ? 'admin' : 'produsen';
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'nim' => ['required', 'string', 'max:60', Rule::unique('pengguna', 'nim')->ignore($user->id)],
-            'role' => ['required', 'in:produsen,wali,admin'],
-            'jenis' => ['required_if:role,produsen', 'nullable', 'in:Mahasiswa,Dosen'],
+            'role' => ['nullable', Rule::in([$allowedRole])],
+            'jenis' => [$allowedRole === 'produsen' ? 'required' : 'nullable', 'in:Mahasiswa,Dosen'],
             'password' => ['nullable', 'string', 'min:6'],
             'aktif' => ['nullable', 'boolean'],
         ], [
@@ -91,16 +99,16 @@ class UserController extends Controller
         ]);
 
         $aktif = $request->boolean('aktif');
-        if ($user->id === $request->user()->id && ($validated['role'] !== 'admin' || ! $aktif)) {
+        if ($user->id === $request->user()->id && ! $aktif) {
             return back()->withInput()
-                ->with('error', 'Anda tidak dapat menurunkan peran atau menonaktifkan akun sendiri.');
+                ->with('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
         }
 
         $payload = [
             'nama_pengguna' => trim($validated['name']),
             'nim' => trim($validated['nim']),
-            'id_peran' => User::resolveRoleId($validated['role']),
-            'jenis' => $validated['role'] === 'produsen' ? $validated['jenis'] : null,
+            'id_peran' => User::resolveRoleId($allowedRole),
+            'jenis' => $allowedRole === 'produsen' ? $validated['jenis'] : null,
             'aktif' => $aktif,
         ];
 
@@ -116,6 +124,10 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        if ($user->isWali()) {
+            return back()->with('error', 'Akun Wali Data tidak dapat dihapus dari menu ini.');
+        }
+
         if ($user->id === $request->user()->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun sendiri.');
         }

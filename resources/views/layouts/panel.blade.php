@@ -1,14 +1,15 @@
 @extends('layouts.app')
 
 @section('hideFooter', true)
+@section('hideTopNavLinks', true)
 
 @section('content')
 @php
     $user = auth()->user();
     $role = $user->role;
 
-    $navGroups = $user->isProdusen()
-        ? [
+    if ($user->isProdusen()) {
+        $navGroups = [
             [
                 'label' => 'Menu',
                 'items' => [
@@ -17,8 +18,46 @@
                     ['route' => 'panel.riwayat', 'pattern' => 'panel.riwayat*', 'label' => 'Riwayat Pengisian', 'icon' => 'history', 'roles' => ['produsen']],
                 ],
             ],
-        ]
-        : [
+        ];
+    } elseif ($user->isAdmin()) {
+        $currentKontenTab = request()->query('tab', 'profil');
+        if ($currentKontenTab === 'prestasi') {
+            $currentKontenTab = 'berita';
+        }
+
+        $navGroups = [
+            [
+                'label' => 'Menu',
+                'items' => [
+                    ['route' => 'panel.ringkasan', 'pattern' => 'panel.ringkasan', 'label' => 'Ringkasan', 'icon' => 'layout-dashboard', 'roles' => ['admin']],
+                ],
+            ],
+            [
+                'label' => 'Administrasi',
+                'items' => [
+                    ['route' => 'panel.pengguna', 'pattern' => 'panel.pengguna*', 'label' => 'Pengguna & Peran', 'icon' => 'users', 'roles' => ['admin']],
+                ],
+            ],
+            [
+                'label' => 'Beranda',
+                'items' => [
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'profil'], 'active' => request()->routeIs('panel.konten*') && $currentKontenTab === 'profil', 'label' => 'Profil Prodi', 'icon' => 'compass', 'roles' => ['admin']],
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'berita'], 'active' => request()->routeIs('panel.konten*') && $currentKontenTab === 'berita', 'label' => 'Berita & Prestasi', 'icon' => 'newspaper', 'roles' => ['admin']],
+                    ['route' => 'panel.konten', 'params' => ['tab' => 'kurikulum'], 'active' => request()->routeIs('panel.konten*') && $currentKontenTab === 'kurikulum', 'label' => 'Kurikulum', 'icon' => 'book-open', 'roles' => ['admin']],
+                ],
+            ],
+            [
+                'label' => 'Tentang Kami',
+                'items' => [
+                    ['route' => 'panel.tentang.sejarah', 'pattern' => 'panel.tentang.sejarah*', 'label' => 'Sejarah Prodi', 'icon' => 'history', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.visi-misi', 'pattern' => 'panel.tentang.visi-misi*', 'label' => 'Visi dan Misi', 'icon' => 'target', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.dosen', 'pattern' => 'panel.tentang.dosen*', 'label' => 'Dosen Tetap', 'icon' => 'graduation-cap', 'roles' => ['admin']],
+                    ['route' => 'panel.tentang.detail', 'pattern' => 'panel.tentang.detail*', 'label' => 'Detail Prodi', 'icon' => 'building-2', 'roles' => ['admin']],
+                ],
+            ],
+        ];
+    } else {
+        $navGroups = [
             [
                 'label' => 'Menu',
                 'items' => [
@@ -44,14 +83,8 @@
                     ['route' => 'panel.kategori', 'pattern' => 'panel.kategori*', 'label' => 'Kategori Data', 'icon' => 'folder-tree', 'roles' => ['wali', 'admin']],
                 ],
             ],
-            [
-                'label' => 'Administrasi',
-                'items' => [
-                    ['route' => 'panel.pengguna', 'pattern' => 'panel.pengguna*', 'label' => 'Pengguna & Peran', 'icon' => 'users', 'roles' => ['admin']],
-                    ['route' => 'panel.konten', 'pattern' => 'panel.konten*', 'label' => 'Konten Portal', 'icon' => 'layout-template', 'roles' => ['admin']],
-                ],
-            ],
         ];
+    }
 @endphp
 
 <div class="relative min-h-[calc(100dvh-64px)] overflow-x-clip bg-white">
@@ -59,7 +92,7 @@
         <div data-scene="ambient" class="h-full w-full"></div>
     </div>
 
-    <div class="relative z-10 grid w-full grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]"
+    <div class="relative grid w-full grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]"
          x-data="{ panelNavOpen: false }"
          @keydown.escape.window="panelNavOpen = false">
 
@@ -100,18 +133,20 @@
                         @endphp
                         @if(! empty($visibleItems))
                             <div class="space-y-1">
-                                <p class="px-3 pb-0.5 text-[11px] font-semibold text-[#475569]">
+                                <p class="px-3 pb-0.5 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
                                     {{ $group['label'] }}
                                 </p>
                                 @foreach($visibleItems as $item)
                                     @php
-                                        $active = is_array($item['pattern'])
-                                            ? request()->routeIs(...$item['pattern'])
-                                            : request()->routeIs($item['pattern']);
+                                        $active = array_key_exists('active', $item)
+                                            ? (bool) $item['active']
+                                            : (is_array($item['pattern'])
+                                                ? request()->routeIs(...$item['pattern'])
+                                                : request()->routeIs($item['pattern']));
                                         $badgeVal = (int) ($item['badge'] ?? 0);
                                         $badgeTone = $item['badgeTone'] ?? 'red';
                                     @endphp
-                                    <a href="{{ route($item['route']) }}"
+                                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                                        @click="panelNavOpen = false"
                                        aria-current="{{ $active ? 'page' : 'false' }}"
                                        class="group relative flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8] {{ $active ? 'bg-[#E5F1FC] font-semibold text-[#005A91]' : 'font-medium text-[#475569] hover:bg-white hover:text-[#0F2747]' }}">
@@ -149,7 +184,7 @@
             </div>
         </aside>
 
-        <main class="relative z-10 min-w-0 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 xl:px-10 motion-safe:animate-page-in">
+        <main class="relative min-w-0 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 xl:px-10 motion-safe:animate-page-in">
             @yield('panel_content')
         </main>
     </div>

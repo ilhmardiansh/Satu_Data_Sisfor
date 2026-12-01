@@ -177,5 +177,18 @@ Route::prefix('panel')->name('panel.')->middleware('auth')->group(function (): v
         Route::post('/konten/kurikulum', [ContentController::class, 'storeCourse'])->name('konten.kurikulum.store');
         Route::put('/konten/kurikulum/{course}', [ContentController::class, 'updateCourse'])->name('konten.kurikulum.update');
         Route::delete('/konten/kurikulum/{course}', [ContentController::class, 'destroyCourse'])->name('konten.kurikulum.destroy');
+
+        Route::prefix('tentang')->name('tentang.')->group(function (): void {
+            Route::get('/sejarah', [ContentController::class, 'sejarah'])->name('sejarah');
+            Route::put('/sejarah', [ContentController::class, 'updateSejarah'])->name('sejarah.update');
+
+            Route::get('/visi-misi', [ContentController::class, 'visiMisi'])->name('visi-misi');
+            Route::put('/visi-misi', [ContentController::class, 'updateVisiMisi'])->name('visi-misi.update');
+
+            Route::get('/dosen', [ContentController::class, 'dosen'])->name('dosen');
+
+            Route::get('/detail', [ContentController::class, 'detail'])->name('detail');
+            Route::put('/detail', [ContentController::class, 'updateDetail'])->name('detail.update');
+        });
     });
 });

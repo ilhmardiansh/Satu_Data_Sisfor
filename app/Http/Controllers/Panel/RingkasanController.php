@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Achievement;
 use App\Models\Category;
+use App\Models\Course;
 use App\Models\DataForm;
 use App\Models\DataRequest;
 use App\Models\Dataset;
 use App\Models\FormSubmission;
+use App\Models\Lecturer;
+use App\Models\NewsArticle;
+use App\Models\ProgramProfile;
+use App\Models\User;
 use App\Models\Visualization;
 use Database\Seeders\SatuDataSeeder;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +59,42 @@ class RingkasanController extends Controller
                 'rejectedMineCount' => $rejectedMineCount,
                 'nearestForms' => $openForms->take(4),
             ]);
+        }
+
+        if ($user->isAdmin()) {
+            $produsenCount = User::withRole('produsen')->count();
+            $activeProdusenCount = User::withRole('produsen')->where('aktif', true)->count();
+            $adminCount = User::withRole('admin')->count();
+            $lecturersCount = Lecturer::query()->count();
+            $newsCount = NewsArticle::query()->count();
+            $achievementsCount = Achievement::query()->count();
+            $coursesCount = Course::query()->count();
+            $profil = ProgramProfile::query()->first();
+
+            $recentNews = NewsArticle::query()
+                ->orderByDesc('created_at')
+                ->orderBy('id')
+                ->limit(4)
+                ->get();
+
+            $recentAchievements = Achievement::query()
+                ->orderByDesc('tahun')
+                ->orderBy('id')
+                ->limit(3)
+                ->get();
+
+            return view('panel.ringkasan', compact(
+                'produsenCount',
+                'activeProdusenCount',
+                'adminCount',
+                'lecturersCount',
+                'newsCount',
+                'achievementsCount',
+                'coursesCount',
+                'profil',
+                'recentNews',
+                'recentAchievements'
+            ));
         }
 
         $openFormsCount = DataForm::open()->count();

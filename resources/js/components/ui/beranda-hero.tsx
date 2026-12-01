@@ -246,7 +246,7 @@ export function BerandaHero({
       onPointerLeave={handlePointerLeave}
       data-hero-observatory="true"
       aria-label="Satu Data Sistem Informasi UNUSA"
-      className="relative isolate flex min-h-[clamp(620px,94dvh,860px)] w-full flex-col justify-center overflow-hidden bg-[linear-gradient(155deg,#050B18_0%,#0A1833_46%,#0D234A_100%)] text-white"
+      className="relative isolate flex min-h-[clamp(620px,94dvh,860px)] w-full flex-col justify-center overflow-hidden bg-[linear-gradient(160deg,#040A17_0%,#081734_48%,#0A1D3D_100%)] text-white"
     >
       {/* Subtle Architectural Engineering Grid Mask */}
       <div

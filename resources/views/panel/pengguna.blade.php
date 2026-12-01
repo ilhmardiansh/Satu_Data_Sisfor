@@ -6,9 +6,8 @@
 @php
     $authId = auth()->id();
     $roleFilterPills = [
-        ['k' => 'all', 'label' => 'Semua', 'count' => ($roleCounts['produsen'] ?? 0) + ($roleCounts['wali'] ?? 0) + ($roleCounts['admin'] ?? 0)],
+        ['k' => 'all', 'label' => 'Semua', 'count' => ($roleCounts['produsen'] ?? 0) + ($roleCounts['admin'] ?? 0)],
         ['k' => 'produsen', 'label' => 'Produsen Data', 'count' => $roleCounts['produsen'] ?? 0],
-        ['k' => 'wali', 'label' => 'Wali Data', 'count' => $roleCounts['wali'] ?? 0],
         ['k' => 'admin', 'label' => 'Admin', 'count' => $roleCounts['admin'] ?? 0],
     ];
     $roleBadgeClass = static fn (string $r): string => match ($r) {
@@ -22,7 +21,7 @@
     <x-panel-head
         scene="kategori"
         title="Pengguna & Peran"
-        desc="Kelola akun produsen data, wali data, dan administrator portal."
+        desc="Kelola akun produsen data dan administrator portal."
     >
         <button type="button" @click="openNew()" class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#00A6F4] px-4 py-2.5 text-sm font-bold text-[#09122C] transition hover:bg-[#38BDF8] motion-safe:active:scale-[0.97]">
             <i data-lucide="user-plus" class="h-4 w-4"></i>
@@ -164,19 +163,19 @@
 
     <!-- Add / Edit User Modal -->
     <template x-if="modalOpen">
-        <div class="fixed inset-0 z-50 grid place-items-end bg-slate-900/50 sm:place-items-center sm:p-6" @click.self="modalOpen = false" @keydown.escape.window="modalOpen = false">
-            <div role="dialog" aria-modal="true" class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl">
-                <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 pt-5 pb-4 sm:px-8 sm:pt-6">
+        <div class="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-6 sm:pt-20" @click.self="modalOpen = false" @keydown.escape.window="modalOpen = false">
+            <div role="dialog" aria-modal="true" class="flex max-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-6rem)] sm:rounded-2xl">
+                <div class="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 pt-5 pb-4 sm:px-8 sm:pt-6">
                     <div class="min-w-0">
                         <p class="text-sm text-slate-500">Akun pengguna</p>
                         <h2 class="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl" x-text="isEdit ? 'Ubah pengguna' : 'Tambah pengguna'"></h2>
                     </div>
-                    <button type="button" @click="modalOpen = false" aria-label="Tutup" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:text-sky-700">
+                    <button type="button" @click="modalOpen = false" aria-label="Tutup" class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:text-sky-700">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
 
-                <form :action="formAction" method="POST" @submit="submit($event)" novalidate class="flex min-h-0 flex-col">
+                <form :action="formAction" method="POST" @submit="submit($event)" novalidate class="flex min-h-0 flex-1 flex-col overflow-hidden">
                     @csrf
                     <template x-if="isEdit">
                         <input type="hidden" name="_method" value="PUT">
@@ -185,7 +184,7 @@
                     <input type="hidden" name="_edit_id" :value="editId ?? ''">
                     <input type="hidden" name="_is_edit" :value="isEdit ? '1' : '0'">
 
-                    <div class="grid grid-cols-1 gap-5 overflow-y-auto px-5 py-6 sm:grid-cols-2 sm:px-8">
+                    <div class="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto px-5 py-6 sm:grid-cols-2 sm:px-8">
                         <label class="block sm:col-span-2">
                             <span class="mb-1.5 block text-sm font-semibold text-slate-800">Nama lengkap <span class="text-[#DC3545]">*</span></span>
                             <input type="text" name="name" x-model="form.name" class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100" :class="err('name') ? 'border-[#DC3545]' : 'border-slate-200'" />
@@ -198,17 +197,16 @@
                             <span x-show="err('nim')" class="mt-1 block text-xs text-[#DC3545]" x-text="err('nim')"></span>
                         </label>
 
-                        <label class="block">
-                            <span class="mb-1.5 block text-sm font-semibold text-slate-800">Peran <span class="text-[#DC3545]">*</span></span>
-                            <select name="role" x-model="form.role" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100">
-                                @foreach(\App\Models\User::ROLE_LABELS as $rk => $rl)
-                                    <option value="{{ $rk }}">{{ $rl }}</option>
-                                @endforeach
-                            </select>
-                        </label>
+                        <div class="block">
+                            <span class="mb-1.5 block text-sm font-semibold text-slate-800">Peran</span>
+                            <input type="hidden" name="role" :value="form.role">
+                            <div class="flex min-h-[42px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700"
+                                 x-text="form.role === 'admin' ? 'Admin' : 'Produsen Data'">
+                            </div>
+                        </div>
 
                         <label class="block" x-show="form.role === 'produsen'">
-                            <span class="mb-1.5 block text-sm font-semibold text-slate-800">Jenis Produsen <span class="text-[#DC3545]">*</span></span>
+                            <span class="mb-1.5 block text-sm font-semibold text-slate-800">Jenis Produsen Data <span class="text-[#DC3545]">*</span></span>
                             <select name="jenis" x-model="form.jenis" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100">
                                 <option value="Mahasiswa">Mahasiswa</option>
                                 <option value="Dosen">Dosen</option>
@@ -244,7 +242,7 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
+                    <div class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
                         <button type="button" @click="modalOpen = false" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                             Batal
                         </button>

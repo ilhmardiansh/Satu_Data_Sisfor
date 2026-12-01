@@ -33,9 +33,21 @@
             'children' => [
                 ['label' => $t('Profil Program Studi', 'Study Program Profile'), 'href' => route('beranda').'#profil-prodi', 'icon' => 'compass'],
                 ['label' => $t('Berita Prodi', 'Program News'), 'href' => route('beranda').'#berita', 'icon' => 'newspaper'],
-                ['label' => $t('Prestasi Mahasiswa', 'Student Achievements'), 'href' => route('beranda').'#prestasi', 'icon' => 'award'],
                 ['label' => $t('Data Dosen', 'Lecturers'), 'href' => route('beranda').'#dosen', 'icon' => 'users'],
                 ['label' => $t('Kurikulum', 'Curriculum'), 'href' => route('beranda').'#kurikulum', 'icon' => 'book-open'],
+            ],
+        ],
+        [
+            'key' => 'tentang-kami',
+            'label' => $t('Tentang kami', 'About us'),
+            'href' => route('tentang-kami'),
+            'active' => request()->routeIs('tentang-kami'),
+            'submenuLabel' => $t('Submenu Tentang kami', 'About us submenu'),
+            'children' => [
+                ['label' => $t('Sejarah Prodi', 'History'), 'href' => route('tentang-kami').'#sejarah', 'icon' => 'history'],
+                ['label' => $t('Visi & Misi', 'Vision & Mission'), 'href' => route('tentang-kami').'#tentang-prodi', 'icon' => 'target'],
+                ['label' => $t('Dosen Tetap', 'Lecturers'), 'href' => route('tentang-kami').'#dosen-prodi', 'icon' => 'graduation-cap'],
+                ['label' => $t('Detail Prodi', 'Program Details'), 'href' => route('tentang-kami').'#detail-prodi', 'icon' => 'building-2'],
             ],
         ],
         [
@@ -61,19 +73,6 @@
             'label' => $t('Pengisian Data', 'Data Submission'),
             'href' => route('pengisian-data'),
             'active' => request()->routeIs('pengisian-data'),
-        ],
-        [
-            'key' => 'tentang-kami',
-            'label' => $t('Tentang kami', 'About us'),
-            'href' => route('tentang-kami'),
-            'active' => request()->routeIs('tentang-kami'),
-            'submenuLabel' => $t('Submenu Tentang kami', 'About us submenu'),
-            'children' => [
-                ['label' => $t('Sejarah Prodi', 'History'), 'href' => route('tentang-kami').'#sejarah', 'icon' => 'history'],
-                ['label' => $t('Visi & Misi', 'Vision & Mission'), 'href' => route('tentang-kami').'#tentang-prodi', 'icon' => 'target'],
-                ['label' => $t('Dosen Tetap', 'Lecturers'), 'href' => route('tentang-kami').'#dosen-prodi', 'icon' => 'graduation-cap'],
-                ['label' => $t('Detail Prodi', 'Program Details'), 'href' => route('tentang-kami').'#detail-prodi', 'icon' => 'building-2'],
-            ],
         ],
     ];
 
@@ -116,28 +115,30 @@
                 </span>
             </a>
 
-            <!-- Desktop Navigation: Variable Font Cursor Proximity (React + Framer Motion) -->
-            <div id="sd-navbar-proximity-root"
-                 data-props='@json($proximityNavProps, JSON_HEX_APOS)'
-                 class="hidden flex-1 items-center justify-center lg:flex">
-                <nav class="flex flex-1 items-center justify-center gap-6 px-2 xl:gap-8" aria-label="Menu utama">
-                    @foreach($proximityNavItems as $navItem)
-                        <a href="{{ $navItem['href'] }}"
-                           @if($navItem['active']) aria-current="page" @endif
-                           class="relative inline-flex items-center py-2 text-[14px] whitespace-nowrap transition-colors xl:text-[14.5px]"
-                           :class="{{ $navItem['active'] ? 'true' : 'false' }}
-                               ? ((overHero && !scrolled && !mobileOpen) ? 'font-bold text-white' : 'font-bold text-[#0069A8]')
-                               : ((overHero && !scrolled && !mobileOpen) ? 'font-normal text-white/85 hover:text-white' : 'font-normal text-[#475569] hover:text-[#0F2747]')">
-                            <span>{{ $navItem['label'] }}</span>
-                            @if($navItem['active'])
-                                <span aria-hidden="true"
-                                      class="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full"
-                                      :class="(overHero && !scrolled && !mobileOpen) ? 'bg-[#7DD3FC]' : 'bg-[#0069A8]'"></span>
-                            @endif
-                        </a>
-                    @endforeach
-                </nav>
-            </div>
+            @unless(View::hasSection('hideTopNavLinks'))
+                <!-- Desktop Navigation: Variable Font Cursor Proximity (React + Framer Motion) -->
+                <div id="sd-navbar-proximity-root"
+                     data-props='@json($proximityNavProps, JSON_HEX_APOS)'
+                     class="hidden flex-1 items-center justify-center lg:flex">
+                    <nav class="flex flex-1 items-center justify-center gap-6 px-2 xl:gap-8" aria-label="Menu utama">
+                        @foreach($proximityNavItems as $navItem)
+                            <a href="{{ $navItem['href'] }}"
+                               @if($navItem['active']) aria-current="page" @endif
+                               class="relative inline-flex items-center py-2 text-[14px] whitespace-nowrap transition-colors xl:text-[14.5px]"
+                               :class="{{ $navItem['active'] ? 'true' : 'false' }}
+                                   ? ((overHero && !scrolled && !mobileOpen) ? 'font-bold text-white' : 'font-bold text-[#0069A8]')
+                                   : ((overHero && !scrolled && !mobileOpen) ? 'font-normal text-white/85 hover:text-white' : 'font-normal text-[#475569] hover:text-[#0F2747]')">
+                                <span>{{ $navItem['label'] }}</span>
+                                @if($navItem['active'])
+                                    <span aria-hidden="true"
+                                          class="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full"
+                                          :class="(overHero && !scrolled && !mobileOpen) ? 'bg-[#7DD3FC]' : 'bg-[#0069A8]'"></span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </nav>
+                </div>
+            @endunless
 
             <!-- Language & Account Frosted Pills -->
             <div class="hidden items-center gap-2 lg:flex xl:gap-2.5">
@@ -196,6 +197,7 @@
 
         <!-- Mobile Drawer -->
         <div x-show="mobileOpen" x-cloak x-transition class="max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-slate-200 bg-white px-4 pt-3 pb-5 sm:px-6 lg:hidden">
+            @unless(View::hasSection('hideTopNavLinks'))
             <nav class="grid gap-1" aria-label="Menu utama">
                 <div>
                     <a href="{{ route('beranda') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('beranda') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">
@@ -204,16 +206,10 @@
                     <div class="mb-1 ml-3 grid gap-0.5 border-l border-slate-200 pl-2">
                         <a href="{{ route('beranda') }}#profil-prodi" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Profil Program Studi', 'Study Program Profile') }}</a>
                         <a href="{{ route('beranda') }}#berita" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Berita Prodi', 'Program News') }}</a>
-                        <a href="{{ route('beranda') }}#prestasi" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Prestasi Mahasiswa', 'Student Achievements') }}</a>
                         <a href="{{ route('beranda') }}#dosen" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Data Dosen', 'Lecturers') }}</a>
                         <a href="{{ route('beranda') }}#kurikulum" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Kurikulum', 'Curriculum') }}</a>
                     </div>
                 </div>
-
-                <a href="{{ route('dashboard') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">Dashboard</a>
-                <a href="{{ route('dataset') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('dataset*') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">Dataset</a>
-                <a href="{{ route('berita') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('berita*') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">{{ $t('Berita', 'News') }}</a>
-                <a href="{{ route('pengisian-data') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('pengisian-data') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">{{ $t('Pengisian Data', 'Data Submission') }}</a>
 
                 <div>
                     <a href="{{ route('tentang-kami') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('tentang-kami') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">
@@ -226,7 +222,13 @@
                         <a href="{{ route('tentang-kami') }}#detail-prodi" @click="mobileOpen = false" class="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-[13px] text-[#45556C] hover:bg-slate-50 hover:text-ink">{{ $t('Detail Prodi', 'Program Details') }}</a>
                     </div>
                 </div>
+
+                <a href="{{ route('dashboard') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">Dashboard</a>
+                <a href="{{ route('dataset') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('dataset*') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">Dataset</a>
+                <a href="{{ route('berita') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('berita*') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">{{ $t('Berita', 'News') }}</a>
+                <a href="{{ route('pengisian-data') }}" class="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium {{ request()->routeIs('pengisian-data') ? 'bg-[#F0F9FF] font-semibold text-[#0069A8]' : 'text-[#45556C]' }}">{{ $t('Pengisian Data', 'Data Submission') }}</a>
             </nav>
+            @endunless
 
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
                 <div class="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">

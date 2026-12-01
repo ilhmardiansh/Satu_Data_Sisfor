@@ -180,38 +180,6 @@
                                 </p>
                             </div>
                         </form>
-
-                        <!-- Quick-fill System Accounts -->
-                        <div class="mt-6">
-                            <div class="sd-grad-line mb-4" aria-hidden="true"></div>
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-xs font-semibold text-[#475569]">
-                                    Akun bawaan sistem
-                                </p>
-                                <span x-show="selectedDemo !== ''"
-                                      x-cloak
-                                      class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#047857] shadow-[0_1px_2px_rgba(15,39,71,0.06)]">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-[#059669]" aria-hidden="true"></span>
-                                    <span x-text="`Terisi · ${selectedDemo}`"></span>
-                                </span>
-                            </div>
-
-                            <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                @foreach($demoUsers as $d)
-                                    <button
-                                        type="button"
-                                        @click="pickDemo(@js($d['label']), @js($d['nim']), @js($d['password']))"
-                                        :class="nim === @js($d['nim']) ? 'bg-[#EAF3FD] ring-2 ring-[#0069A8]/45' : 'bg-white hover:bg-[#EAF3FD]'"
-                                        class="flex min-w-0 cursor-pointer flex-col rounded-2xl px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(15,39,71,0.06)] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069A8]"
-                                    >
-                                        <span class="text-xs leading-tight font-bold text-[#0F2747]">{{ $d['label'] }}</span>
-                                        <span class="mt-0.5 truncate text-[11.5px] font-medium tabular-nums text-[#475569]">
-                                            {{ $d['nim'] }} / {{ $d['password'] }}
-                                        </span>
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>

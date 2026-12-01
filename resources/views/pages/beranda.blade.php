@@ -177,16 +177,16 @@
         </section>
 
         <!-- ================================================================
-             BAND 4: KABAR PRODI (#berita) — React + shadcn BlogsSection
+             BAND 4: BERITA PRODI (#berita) — React + shadcn BlogsSection & Prestasi
              ================================================================ -->
         <section id="berita" class="ac-bean scroll-mt-16">
             @php
                 $berandaBlogsProps = [
                     'eyebrow' => $t('Publikasi Program Studi', 'Study Program Publications'),
-                    'heading' => $t('Kabar Prodi', 'Program News'),
+                    'heading' => $t('Berita Prodi', 'Program News'),
                     'subheading' => $t(
-                        'Berita terkini, riset dosen, dan kegiatan akademik Sistem Informasi UNUSA.',
-                        'Latest news, lecturer research, and academic activities at UNUSA Information Systems.'
+                        'Berita terkini, prestasi mahasiswa, riset dosen, dan kegiatan akademik Sistem Informasi UNUSA.',
+                        'Latest news, student achievements, lecturer research, and academic activities at UNUSA Information Systems.'
                     ),
                     'allHref' => route('berita'),
                     'allLabel' => $t('Semua Berita', 'All News'),
@@ -253,25 +253,20 @@
                         </div>
                     @endif
                 </div>
-            </div>
-        </section>
-
-        <!-- ================================================================
-             BAND 5: PRESTASI MAHASISWA (#prestasi) — Interactive Spotlight Carousel
-             ================================================================ -->
-        <section id="prestasi" class="ac-strip scroll-mt-16">
-            <div class="ac-strip-stage">
-                <div class="ac-strip-head" data-react-reveal="up">
-                    <div>
-                        <p class="ac-eyebrow text-[#6FB6E3] mb-2">{{ $t('Rekognisi & Kompetisi', 'Awards & Recognition') }}</p>
-                        <h2>{{ $t('Prestasi Mahasiswa', 'Student Achievements') }}</h2>
-                        <p class="mt-3">
-                            {{ $t(
-                                'Capaian lomba, inovasi teknologi, dan penghargaan akademik mahasiswa Program Studi Sistem Informasi UNUSA.',
-                                'Competition awards, tech innovations, and academic recognitions by UNUSA Information Systems students.'
-                            ) }}
-                        </p>
-                    </div>
+            <!-- Prestasi Mahasiswa & Dosen (Terintegrasi di Berita Prodi) -->
+            <div class="ac-strip mt-8">
+                <div class="ac-strip-stage">
+                    <div class="ac-strip-head" data-react-reveal="up">
+                        <div>
+                            <p class="ac-eyebrow text-[#6FB6E3] mb-2">{{ $t('Rekognisi & Kompetisi', 'Awards & Recognition') }}</p>
+                            <h3 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{{ $t('Prestasi Mahasiswa & Dosen', 'Student & Lecturer Achievements') }}</h3>
+                            <p class="mt-3">
+                                {{ $t(
+                                    'Capaian lomba, inovasi teknologi, dan penghargaan akademik sivitas Program Studi Sistem Informasi UNUSA.',
+                                    'Competition awards, tech innovations, and academic recognitions by UNUSA Information Systems.'
+                                ) }}
+                            </p>
+                        </div>
 
                     @if($prestasi->count() >= 2)
                         <div class="ac-carousel-toolbar">
@@ -399,6 +394,7 @@
                         {{ $t('Belum ada catatan prestasi mahasiswa.', 'No student achievements recorded yet.') }}
                     </div>
                 @endif
+                </div>
             </div>
         </section>
 
@@ -437,7 +433,7 @@
                                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0C0F14]/90 to-transparent"></div>
                                 <div class="absolute right-5 bottom-5 left-5">
                                     <span class="inline-flex rounded-full bg-[#0069A8] px-3 py-1 text-[11px] font-bold text-white" x-text="currentDosen.bidang"></span>
-                                    <p class="mt-2 text-xs tabular-nums text-[#B8C7D9]" x-text="'NIDN · ' + (currentDosen.nidn || '-')"></p>
+                                    <p class="mt-2 text-xs tabular-nums text-[#B8C7D9]" x-text="'NIDN / NPP · ' + (currentDosen.nidn || '-')"></p>
                                 </div>
                             </div>
                         </template>
@@ -653,7 +649,7 @@
 
                         <dl class="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-[#F6F9FC] p-5 sm:grid-cols-2">
                             <div class="min-w-0">
-                                <dt class="text-xs font-semibold tracking-wide text-[#62748E] uppercase">NIDN</dt>
+                                <dt class="text-xs font-semibold tracking-wide text-[#62748E] uppercase">NIDN / NPP</dt>
                                 <dd class="mt-1 text-sm font-medium tabular-nums break-words text-ink" x-text="selectedDosen.nidn"></dd>
                             </div>
                             <div class="min-w-0">
